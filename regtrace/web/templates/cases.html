@@ -1,0 +1,161 @@
+{# Regression Cases screen (Enquiry). View, search and filter.
+   Laid out like the Issues list on GitHub. #}
+{% extends "base.html" %}
+{% from "_welcome.html" import welcome %}
+{% from "_status.html" import status_badge %}
+{# An empty cell: a dash for the eye, the word "none" for a screen reader #}
+{% macro none_mark() %}<span aria-hidden="true">&ndash;</span><span class="visually-hidden">none</span>{% endmacro %}
+{% block title %}Regression Cases{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Regression cases</h1>
+  {% if team and team.repository %}
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" action="/cases/load-history" class="m-0">
+      <button class="btn btn-outline-secondary"{% if loading %} disabled{% endif %}
+              title="Find what broke in earlier commits. No Discord messages are sent.">Load past cases</button>
+    </form>
+    <a class="btn btn-primary" href="/report">Report regression</a>
+  </div>
+  {% endif %}
+</div>
+{% if not team or not team.repository %}
+{{ welcome("Its cases will be listed on this screen.") }}
+{% else %}
+{# How "Load past cases" is going #}
+{% if loading %}
+<div class="alert alert-info" role="status">Loading past cases: RegTrace is running your tests on earlier commits.
+  This takes a few minutes. <a href="/cases">Refresh</a> to see them.</div>
+{% elif load and load.state == "failed" %}
+<div class="alert alert-warning" role="status">Past cases could not be loaded. Click <strong>Load past cases</strong>
+  to try again.</div>
+{% elif load %}
+<p class="text-muted small">Past cases loaded: {{ load.payload.get("commits", 0) }} earlier commit(s) tested,
+  {{ load.payload.get("added", 0) }} case(s) added.</p>
+{% endif %}
+{# One tab per situation, with how many cases are in it #}
+{% macro view_tab(key, label, number) %}
+  <a class="case-view{% if key %} case-view--{{ key }}{% endif %}{% if view == key %} active{% endif %}"
+     href="/cases{% if key %}?view={{ key }}{% endif %}"{% if view == key %} aria-current="true"{% endif %}>
+    {% if key %}<span class="case-view-dot" aria-hidden="true"></span>{% endif %}{{ label }} <span class="case-view-count">{{ number }}</span></a>
+{% endmacro %}
+{% if total %}
+<nav class="case-views" aria-label="Show cases">
+  {{ view_tab("", "All", total) }}
+  {{ view_tab("open", "Open", tabs["open"]) }}
+  {{ view_tab("fixed", "Fixed", tabs["fixed"]) }}
+  {{ view_tab("closed", "Closed", tabs["closed"]) }}
+</nav>
+{% endif %}
+<form method="get">
+  {% if view %}<input type="hidden" name="view" value="{{ view }}">{% endif %}
+  <div class="d-flex gap-2 mb-3">
+    <input class="form-control" id="q" name="q" value="{{ filters.q }}" aria-label="Search by failing test name or file"
+           placeholder="Search by failing test name or file">
+    <button class="btn btn-outline-secondary">Search</button>
+    {% if filtering or view %}<a class="btn btn-link" href="/cases">Clear</a>{% endif %}
+  </div>
+
+  <div class="Box">
+    <div class="Box-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+      <div>{% if filtering or view %}Showing {{ cases|length }} of {{ total }} cases{% else %}{{ total }} case(s){% endif %}</div>
+      {# The filters sit in the header, like on GitHub. A change is applied at once; the Search button above also works. #}
+      <div class="d-flex flex-wrap align-items-center gap-2 filter-selects fw-normal">
+        <label class="visually-hidden" for="status">Status</label>
+        <select class="form-select form-select-sm" id="status" name="status" onchange="this.form.submit()">
+          <option value="">Status: any</option>
+          {% for s in statuses %}<option value="{{ s }}" {% if s == filters.status %}selected{% endif %}>{{ s|replace("_", " ")|lower|capitalize }}</option>{% endfor %}
+        </select>
+        <label class="visually-hidden" for="bug_type">Bug type</label>
+        <select class="form-select form-select-sm" id="bug_type" name="bug_type" onchange="this.form.submit()">
+          <option value="">Bug type: any</option>
+          {% for b in bug_types %}<option value="{{ b }}" {% if b == filters.bug_type %}selected{% endif %}>{{ b|replace("_", " ") }}</option>{% endfor %}
+        </select>
+        <label class="visually-hidden" for="author">Author</label>
+        <select class="form-select form-select-sm" id="author" name="author" onchange="this.form.submit()">
+          <option value="">Author: anyone</option>
+          {% for a in authors %}<option value="{{ a }}" {% if a == filters.author %}selected{% endif %}>{{ a }}</option>{% endfor %}
+        </select>
+        <label class="small text-muted" for="date_from">Opened from</label>
+        <input class="form-control form-control-sm" type="date" id="date_from" name="date_from" value="{{ filters.date_from }}" onchange="this.form.submit()">
+        <label class="small text-muted" for="date_to">to</label>
+        <input class="form-control form-control-sm" type="date" id="date_to" name="date_to" value="{{ filters.date_to }}" onchange="this.form.submit()">
+      </div>
+    </div>
+
+    {% if not cases %}
+    <div class="Box-body text-center py-5">
+      {% if view == "open" and total and not filtering %}
+      <p class="fw-semibold mb-1">&#10003; Nothing open</p>
+      <p class="text-muted mb-0">No test is waiting for a fix in this repository.</p>
+      {% elif filtering or (view and total) %}
+      <p class="mb-0">No case matches these filters. <a href="/cases">Clear the filters</a> to see all {{ total }} case(s).</p>
+      {% else %}
+      <p class="fw-semibold mb-1">No cases yet</p>
+      <p class="text-muted mb-1">When a test that used to pass starts failing, it shows up here.
+        You can also <a href="/report">report a regression by hand</a>.</p>
+      {# a teammate who connects the same repository on another laptop asked where the cases are #}
+      <p class="text-muted small mb-0">RegTrace also looks through earlier commits by itself, to find what broke
+        before the repository was connected here. That takes a few minutes.</p>
+      {% endif %}
+    </div>
+    {% else %}
+    <div class="table-responsive">
+      <table class="table table-hover align-middle case-table">
+        <thead><tr><th scope="col">#</th><th scope="col">Status</th><th scope="col">Failing test</th><th scope="col" class="d-none d-md-table-cell">Guilty commit</th><th scope="col" class="d-none d-md-table-cell">Author</th><th scope="col" class="d-none d-md-table-cell">Bug type</th><th scope="col" class="d-none d-md-table-cell">Opened (MYT)</th></tr></thead>
+        <tbody>
+        {% for c in shown %}
+          {% set who = author_of(c) %}
+          {# The whole row can be clicked; the link in the Status cell is for the keyboard and screen readers #}
+          <tr class="case-row case-row--{{ 'error' if c.state == 'ERROR' else case_group(c.state) }}"onclick="location.href='/cases/{{ c.id }}'">
+            <td>{{ c.number }}</td>
+            <td><a class="status-link" href="/cases/{{ c.id }}" aria-label="Open case {{ c.number }}, {{ c.state|replace('_', ' ')|lower }}">{{ status_badge(c.state, small=True) }}</a></td>
+            <td><code>{{ c.test_ids[0] }}</code>{% if c.test_ids|length > 1 %} +{{ c.test_ids|length - 1 }}{% endif %}</td>
+            <td class="d-none d-md-table-cell">{% if c.culprit_sha %}<code>{{ c.culprit_sha[:8] }}</code>{% else %}{{ none_mark() }}{% endif %}</td>
+            <td class="d-none d-md-table-cell">{% if who %}{{ who }}{% else %}<span class="text-muted text-nowrap">{{ "Nobody blamed" if c.state in ["FLAKY", "ENV_DRIFT"] else "Still checking" if case_group(c.state) == "checking" else "Not found" }}</span>{% endif %}</td>
+            <td class="d-none d-md-table-cell">{% if c.bug_type %}<span class="Label">{{ c.bug_type|replace("_", " ") }}</span>{% else %}{{ none_mark() }}{% endif %}</td>
+            <td class="text-nowrap d-none d-md-table-cell">{{ c.opened_at | local("%d %b %H:%M") }}</td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% endif %}
+  </div>
+</form>
+
+{# Page numbers, only when there are more than 10 cases to show #}
+{% if pages > 1 %}
+<nav class="mt-3" aria-label="Pages of cases">
+  <ul class="pagination justify-content-center flex-wrap mb-0">
+    <li class="page-item{% if page == 1 %} disabled{% endif %}">
+      {% if page == 1 %}<span class="page-link">Previous</span>{% else %}<a class="page-link" href="{{ page_url(page - 1) }}">Previous</a>{% endif %}
+    </li>
+    {% for number in range(1, pages + 1) %}
+    <li class="page-item{% if number == page %} active{% endif %}">
+      <a class="page-link" href="{{ page_url(number) }}"{% if number == page %} aria-current="page"{% endif %}>{{ number }}</a>
+    </li>
+    {% endfor %}
+    <li class="page-item{% if page == pages %} disabled{% endif %}">
+      {% if page == pages %}<span class="page-link">Next</span>{% else %}<a class="page-link" href="{{ page_url(page + 1) }}">Next</a>{% endif %}
+    </li>
+  </ul>
+</nav>
+{% endif %}
+
+{% if other_repos %}
+<section class="Box mt-4" aria-labelledby="other-repos-title">
+  <div class="Box-header"><h2 id="other-repos-title">Your cases are in another repository</h2></div>
+  <div class="Box-body d-flex flex-wrap gap-2">
+    {% for t, number in other_repos %}
+    <form method="post" action="/repos/select" class="m-0">
+      <input type="hidden" name="team_id" value="{{ t.id }}">
+      <input type="hidden" name="page" value="/cases">
+      <button class="btn btn-outline-secondary">{{ t.repository.full_name }} ({{ number }} case{{ "" if number == 1 else "s" }})</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

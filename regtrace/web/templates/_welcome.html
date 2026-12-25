@@ -1,0 +1,17 @@
+{# The card a user sees on every screen that needs a repository, until they connect one.
+   Use:  {% from "_welcome.html" import welcome %}  then  {{ welcome("what this screen will show") }} #}
+{% macro welcome(what) %}
+<div class="card card-body welcome-card">
+  <h2 class="h5 mb-1">Connect your first repository</h2>
+  <p class="text-muted mb-3">RegTrace watches a GitHub repository and tells you which commit broke a test. {{ what }}</p>
+  <ol class="list-unstyled mb-3">
+    <li class="d-flex gap-2 mb-2"><span class="welcome-step-no">1</span><span>Connect a repository you can access on GitHub</span></li>
+    <li class="d-flex gap-2 mb-2"><span class="welcome-step-no">2</span><span>Push code. RegTrace checks it every minute</span></li>
+    <li class="d-flex gap-2"><span class="welcome-step-no">3</span><span>When a test breaks, its case appears in Cases</span></li>
+  </ol>
+  <div class="d-flex align-items-center gap-3 flex-wrap">
+    <a class="btn btn-primary" href="/repos/connect">Connect repository</a>
+    <span class="small text-muted">The GitHub App must be installed on it.</span>
+  </div>
+</div>
+{% endmacro %}

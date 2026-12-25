@@ -1,0 +1,55 @@
+{# Profile screen (Input). The form on the left, account status and help on the right. #}
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+{% set emails = user.commit_emails or [] %}
+<div class="page-header">
+  <h1 class="page-title">Profile</h1>
+  <p class="page-sub">Used to match commits to you and to mention you in Discord.</p>
+</div>
+<div class="row g-4 page-grid">
+  <div class="col-xl-6">
+    <form method="post" class="form-card">
+      <div class="mb-3">
+        <label class="form-label" for="commit_emails">Commit email addresses</label>
+        <textarea class="form-control" id="commit_emails" name="commit_emails" rows="3" spellcheck="false">{{ emails | join("\n") }}</textarea>
+        <div class="form-text">One per line. Used to match your commits to you.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="discord_user_id">Discord user ID</label>
+        <input class="form-control" id="discord_user_id" name="discord_user_id" value="{{ user.discord_user_id or '' }}"
+               inputmode="numeric" autocomplete="off">
+        <div class="form-text">Lets the Discord message mention you.</div>
+      </div>
+      <div class="border-top pt-3">
+        <button class="btn btn-primary" data-busy="Saving&hellip;">Update profile</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-6">
+    <section class="Box mb-4" aria-labelledby="account-title">
+      <div class="account-head">
+        <span class="avatar" aria-hidden="true">{{ user.login[:1] | upper }}</span>
+        <div><h2 id="account-title" class="h6 mb-0">{{ user.login }}</h2><span class="text-muted">Signed in</span></div>
+      </div>
+      <dl class="fact-list">
+        <div><dt>Commit emails</dt>
+          <dd>{% if emails %}<span class="Label Label--accent">{{ emails | length }} saved</span>{% else %}<span class="Label">none yet</span>{% endif %}</dd></div>
+        <div><dt>Discord user ID</dt>
+          <dd>{% if user.discord_user_id %}<span class="Label Label--accent">added</span>{% else %}<span class="Label">not added</span>{% endif %}</dd></div>
+      </dl>
+    </section>
+
+    <section class="Box" aria-labelledby="where-title">
+      <div class="Box-header"><h2 id="where-title">Where to find these</h2></div>
+      <ul class="step-list">
+        <li><div><strong>Commit email</strong>
+          <span class="step-note">In your project, run <code>git config user.email</code>. Add every address you commit with, one per line.</span></div></li>
+        <li><div><strong>Discord user ID</strong>
+          <span class="step-note">In Discord, open Settings, then Advanced, and turn on Developer Mode. Then right-click your name and choose Copy User ID.</span></div></li>
+      </ul>
+    </section>
+  </div>
+</div>
+{% endblock %}

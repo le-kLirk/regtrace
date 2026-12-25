@@ -1,0 +1,684 @@
+/* Regression Tracing: shared styles for all 8 screens.
+
+   Look: calm and minimal. A soft grey page, white rounded cards, hairline borders, ink-black buttons and one
+   teal accent. The layout stays familiar (repository title, tabs, issue-style Case Detail), only the skin is new.
+   Motion is small and quick: the active tab glides to the next page, content fades in, rows appear one by one.
+   All of it is switched off when the person's system asks for reduced motion (see the end of this file).
+   It is plain CSS on top of the Bootstrap copy in static/vendor, with system fonts, so it works offline. */
+
+/* ---------- Colours, sizes and fonts (one place to change them) ---------- */
+:root {
+  --rt-ink: #12151c;
+  --rt-fg: #12151c;
+  --rt-fg-muted: #5b6372;
+  --rt-canvas: #f6f7f9;
+  --rt-surface: #ffffff;
+  --rt-track: #eceef2;
+  --rt-hover: #f0f2f5;
+  --rt-border: #e6e8ec;
+  --rt-border-strong: #d5d9e0;
+  --rt-accent: #0f766e;
+  --rt-accent-strong: #0b5f58;
+  --rt-accent-soft: #e4f3f1;
+  --rt-ring: rgba(15, 118, 110, 0.22);
+  --rt-border-hover: #b9bfca;
+  --rt-soft-bg: #f8f9fb;
+  --rt-head-bg: #fafbfc;
+  --rt-header-bg: rgba(255, 255, 255, 0.82);
+  --rt-code-bg: #eef0f4;
+  --rt-code-fg: #2a3140;
+  --rt-label-fg: #4a5160;
+  --rt-danger: #b42318;
+  /* The situation of a case. Red = still open, green = fixed. */
+  --rt-open: #d1242f;
+  --rt-open-tint: #fdeced;
+  --rt-fixed: #1a7f37;
+  --rt-fixed-tint: #e6f6ec;
+  --rt-fixed-fg: #11683a;
+  --rt-wait-tint: #fdf1d6;
+  --rt-error: #c2410c;
+  --rt-error-tint: #fff0e6;
+  --rt-closed: #667085;
+  --rt-closed-tint: #eceef2;
+
+  --rt-radius: 14px;
+  --rt-radius-sm: 10px;
+  --rt-shadow: 0 1px 2px rgba(16, 24, 40, 0.04), 0 1px 1px rgba(16, 24, 40, 0.03);
+  --rt-shadow-lift: 0 8px 24px rgba(16, 24, 40, 0.08);
+  --rt-ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  --bs-body-font-family: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Noto Sans", Helvetica, Arial, sans-serif;
+  --bs-font-monospace: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  --bs-body-font-size: 0.9375rem;
+  --bs-body-color: #12151c;
+  --bs-body-bg: #f6f7f9;
+  --bs-secondary-color: #5b6372;
+  --bs-border-color: #e6e8ec;
+  --bs-border-radius: 10px;
+  --bs-link-color: #0f766e;
+  --bs-link-color-rgb: 15, 118, 110;
+  --bs-link-hover-color: #0b5f58;
+  --bs-link-hover-color-rgb: 11, 95, 88;
+  --bs-code-color: #12151c;
+  --bs-success-rgb: 17, 104, 58;
+  --bs-danger-rgb: 180, 35, 24;
+}
+
+body { line-height: 1.55; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, h5, h6 { letter-spacing: -0.015em; }
+.container { max-width: 1280px; }
+::selection { background: var(--rt-accent-soft); }
+a { text-decoration: none; transition: color 0.15s ease; }
+a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.text-muted { color: var(--rt-fg-muted) !important; }
+
+/* One focus ring for everything: a 2px teal line. Never removed, so keyboard users can always see where they are. */
+:focus-visible { outline: 2px solid var(--rt-accent); outline-offset: 2px; }
+
+/* Code, commit ids and test names */
+:not(pre) > code {
+  background: var(--rt-code-bg); color: var(--rt-code-fg); padding: 0.12em 0.45em; border-radius: 6px; font-size: 86%;
+}
+pre.code { background: #1e1e1e; color: #eee; padding: 0.75rem; border-radius: var(--rt-radius-sm); font-size: 0.85rem; }
+
+.skip-link {
+  position: absolute; left: 8px; top: 8px; z-index: 1100;
+  background: var(--rt-surface); padding: 8px 12px; border: 1px solid var(--rt-border); border-radius: var(--rt-radius-sm);
+}
+
+/* ---------- Top bar: white glass, sticks to the top while the page scrolls ---------- */
+.site-header {
+  position: sticky; top: 0; z-index: 1030; padding: 10px 0;
+  background: var(--rt-header-bg);
+  -webkit-backdrop-filter: saturate(180%) blur(14px); backdrop-filter: saturate(180%) blur(14px);
+  border-bottom: 1px solid var(--rt-border);
+  view-transition-name: site-header;   /* stays still while the page behind it changes */
+}
+.site-header-inner { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--rt-ink); font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
+.brand > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }   /* a very narrow screen shortens the name instead of wrapping it */
+.brand:hover, .brand:focus { color: var(--rt-ink); text-decoration: none; }
+.brand-mark {
+  flex: none; width: 30px; height: 30px; border-radius: 9px; background: var(--rt-ink); color: #fff;
+  display: grid; place-items: center; transition: transform 0.35s var(--rt-ease);
+}
+.brand:hover .brand-mark { transform: rotate(-8deg) scale(1.06); }
+.user-menu { display: flex; flex: none; align-items: center; gap: 4px; font-size: 14px; white-space: nowrap; }
+.user-menu a {
+  display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px;
+  color: var(--rt-fg-muted); transition: background-color 0.15s ease, color 0.15s ease;
+}
+.user-menu a:last-child { padding-left: 12px; }
+.user-menu a:hover, .user-menu a:focus { background: var(--rt-hover); color: var(--rt-ink); text-decoration: none; }
+.theme-toggle {
+  flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 4px; padding: 0;
+  border: 1px solid var(--rt-border); border-radius: 50%; background: transparent; color: var(--rt-fg-muted);
+}
+.theme-toggle:hover { background: var(--rt-hover); color: var(--rt-ink); }
+.theme-sun, [data-bs-theme="dark"] .theme-moon { display: none; }
+[data-bs-theme="dark"] .theme-sun { display: block; }
+.avatar {
+  flex: none; width: 24px; height: 24px; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--rt-accent-soft); color: var(--rt-accent-strong); font-size: 12px; font-weight: 650; line-height: 1;
+}
+.avatar--light { background: var(--rt-track); color: var(--rt-ink); }
+
+/* ---------- Repository title and tabs (a segmented control; the white pill glides between pages) ---------- */
+.subhead { padding-top: 28px; }
+.repo-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; color: var(--rt-fg-muted); }
+.repo-title svg { flex: none; }
+.repo-title .sep { color: #b3b9c4; }
+.repo-title strong { color: var(--rt-ink); font-size: 22px; font-weight: 650; letter-spacing: -0.02em; }
+.repo-title .Label { margin-left: 4px; }
+
+.tabs { overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs .nav {
+  display: inline-flex; flex-wrap: nowrap; white-space: nowrap; gap: 2px; padding: 4px;
+  background: var(--rt-track); border-radius: 12px;
+}
+.tabs .nav-link {
+  padding: 7px 14px; border-radius: 9px; font-size: 14px; font-weight: 500; line-height: 22px;
+  color: var(--rt-fg-muted); transition: color 0.15s ease, background-color 0.15s ease;
+}
+.tabs .nav-link:hover { color: var(--rt-ink); background: var(--rt-hover); text-decoration: none; }
+.tabs .nav-link.active {
+  color: var(--rt-ink); background: var(--rt-surface);
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.1), 0 0 0 1px rgba(16, 24, 40, 0.04);
+  view-transition-name: tab-pill;   /* only the active tab has the name, so the pill moves from tab to tab */
+}
+
+/* ---------- Repositories list on the left ---------- */
+.repo-menu > summary {
+  list-style: none; cursor: pointer; padding: 10px 14px; margin-bottom: 8px;
+  background: var(--rt-surface); border: 1px solid var(--rt-border); border-radius: 12px; box-shadow: var(--rt-shadow);
+}
+.repo-menu > summary::-webkit-details-marker { display: none; }
+.rail-title {
+  display: flex; align-items: center; justify-content: space-between; margin: 0 0 12px; padding-bottom: 8px;
+  border-bottom: 2px solid var(--rt-border-hover);
+  font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rt-fg-muted);
+}
+/* How many repositories there are, and one clear box for each */
+.rail-count {
+  min-width: 22px; padding: 0 7px; border-radius: 999px; background: var(--rt-ink); color: var(--rt-surface);
+  font-size: 12px; line-height: 20px; text-align: center; letter-spacing: 0;
+}
+.repo-rail .list-group {
+  gap: 10px;
+  --bs-list-group-active-bg: var(--rt-accent-soft);
+  --bs-list-group-active-color: var(--rt-ink);
+  --bs-list-group-active-border-color: var(--rt-accent);
+}
+.repo-rail .list-group-item {
+  position: relative; border: 2px solid var(--rt-border-hover); border-radius: 12px; padding: 10px 12px;
+  background: var(--rt-surface); color: var(--rt-ink); font-size: 14px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, box-shadow 0.2s ease, transform 0.15s ease;
+}
+.repo-rail .list-group-item small { color: var(--rt-fg-muted); font-weight: 400; }
+.repo-rail .list-group-item-action:hover { border-color: var(--rt-accent); color: var(--rt-ink); }
+.repo-rail .list-group-item-action:active { transform: scale(0.99); }
+.repo-rail .list-group-item.active {
+  border-color: var(--rt-accent); background: var(--rt-accent-soft); font-weight: 600;
+  box-shadow: inset 5px 0 0 var(--rt-accent), var(--rt-shadow);
+}
+
+/* ---------- Page header: title on the left, one action on the right ---------- */
+.page-header {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 32px 0 20px;
+}
+.page-title { margin: 0; font-size: 28px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+.page-sub { flex-basis: 100%; margin: 0; color: var(--rt-fg-muted); font-size: 15px; }
+.section-title { font-size: 15px; font-weight: 650; margin: 0 0 14px; }
+.form-narrow { max-width: 560px; }
+
+/* ---------- Buttons: ink-black for the one main action, white for the rest ---------- */
+.btn {
+  --bs-btn-padding-x: 16px; --bs-btn-padding-y: 8px; --bs-btn-font-size: 14px; --bs-btn-font-weight: 550;
+  --bs-btn-border-radius: 10px; --bs-btn-line-height: 20px;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, box-shadow 0.2s ease, transform 0.12s var(--rt-ease);
+}
+.btn:active { transform: scale(0.97); }
+.btn-sm { --bs-btn-padding-x: 12px; --bs-btn-padding-y: 5px; --bs-btn-font-size: 13px; --bs-btn-border-radius: 8px; }
+.btn-primary {
+  --bs-btn-color: #fff; --bs-btn-bg: var(--rt-ink); --bs-btn-border-color: var(--rt-ink);
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #2b303b; --bs-btn-hover-border-color: #2b303b;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: #000; --bs-btn-active-border-color: #000;
+  --bs-btn-disabled-color: #fff; --bs-btn-disabled-bg: #9aa1ad; --bs-btn-disabled-border-color: #9aa1ad;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.2);
+}
+.btn-primary:hover { box-shadow: 0 6px 16px rgba(16, 24, 40, 0.2); transform: translateY(-1px); }
+.btn-primary:active { transform: scale(0.97); }
+.btn-outline-secondary, .btn-outline-primary, .btn-dark, .btn-light {
+  --bs-btn-color: var(--rt-ink); --bs-btn-bg: var(--rt-surface); --bs-btn-border-color: var(--rt-border-strong);
+  --bs-btn-hover-color: var(--rt-ink); --bs-btn-hover-bg: var(--rt-canvas); --bs-btn-hover-border-color: var(--rt-border-hover);
+  --bs-btn-active-color: var(--rt-ink); --bs-btn-active-bg: var(--rt-hover); --bs-btn-active-border-color: var(--rt-border-hover);
+  --bs-btn-disabled-color: #8c93a1; --bs-btn-disabled-bg: var(--rt-surface); --bs-btn-disabled-border-color: var(--rt-border);
+}
+.btn-outline-danger {
+  --bs-btn-color: var(--rt-danger); --bs-btn-bg: var(--rt-surface); --bs-btn-border-color: #f0c4c0;
+  --bs-btn-hover-color: #fff; --bs-btn-hover-bg: #b42318; --bs-btn-hover-border-color: #b42318;
+  --bs-btn-active-color: #fff; --bs-btn-active-bg: #912018; --bs-btn-active-border-color: #912018;
+}
+.btn-link { color: var(--rt-accent); font-weight: 550; }
+.btn:focus-visible { outline: 2px solid var(--rt-accent); outline-offset: 2px; box-shadow: none; }
+
+/* ---------- Forms ---------- */
+.form-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+.form-text { font-size: 12.5px; color: var(--rt-fg-muted); }
+.form-control, .form-select {
+  font-size: 14px; line-height: 20px; padding: 9px 12px; color: var(--rt-fg); background-color: var(--rt-surface);
+  border: 1px solid var(--rt-border-strong); border-radius: var(--rt-radius-sm);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.form-select { padding-right: 36px; }
+.form-control-sm, .form-select-sm { font-size: 13px; padding-top: 5px; padding-bottom: 5px; border-radius: 8px; }
+.form-control::placeholder { color: #7b8392; }
+.form-control:hover, .form-select:hover { border-color: var(--rt-border-hover); }
+.form-control:focus, .form-select:focus {
+  border-color: var(--rt-accent); box-shadow: 0 0 0 4px var(--rt-ring); outline: 2px solid transparent;   /* transparent outline: still visible in high-contrast mode */
+}
+.form-check-input { transition: background-color 0.15s ease, border-color 0.15s ease, background-position 0.15s ease; }
+.form-check-input:checked { background-color: var(--rt-accent); border-color: var(--rt-accent); }
+.form-check-input:focus { box-shadow: 0 0 0 4px var(--rt-ring); border-color: var(--rt-accent); }
+.form-card { padding: 24px; border: 1px solid var(--rt-border); border-radius: var(--rt-radius); background: var(--rt-surface); box-shadow: var(--rt-shadow); display: flex; flex-direction: column; }
+.form-card .btn-submit { align-self: flex-start; }
+
+/* Input pages with room to spare (Report regression, Repository, Profile): the form on the left, help on the right.
+   Below 1200px wide the two columns stack, form first. Two equal halves, so neither side is left empty. */
+.step-list { list-style: none; margin: 0; padding: 20px; display: grid; gap: 16px; }
+.step-list li { display: flex; align-items: flex-start; gap: 12px; }
+.step-list li > div { min-width: 0; }
+.step-list strong { display: block; font-weight: 600; }
+.step-note { display: block; margin-top: 2px; color: var(--rt-fg-muted); font-size: 13.5px; line-height: 1.5; }
+.fact-list { margin: 0; }
+.fact-list > div { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 12px 20px; border-top: 1px solid var(--rt-border); }
+.fact-list > div:first-child { border-top: 0; }
+.fact-list dt { font-weight: 500; color: var(--rt-fg-muted); flex: none; }
+.fact-list dd { margin: 0; text-align: right; min-width: 0; overflow-wrap: anywhere; }
+.account-head { display: flex; align-items: center; gap: 14px; padding: 20px; border-bottom: 1px solid var(--rt-border); }
+.account-head .avatar { width: 44px; height: 44px; font-size: 18px; }
+.terminal {
+  margin: 0; padding: 14px 16px; background: var(--rt-ink); color: #e6e8ec; border-radius: 12px; overflow-x: auto;
+  font-family: var(--bs-font-monospace); font-size: 12.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.terminal .dim { color: #8a91a0; }
+.terminal mark { background: rgba(45, 212, 191, 0.25); color: #fff; border-radius: 4px; padding: 1px 4px; }
+
+/* ---------- Messages (shown at the top of a page) ---------- */
+.alert { border: 0; border-radius: 12px; padding: 12px 16px; font-size: 14px; color: var(--rt-fg); animation: rise 0.4s var(--rt-ease) both; }
+.alert-info { --bs-alert-bg: #e8f0fb; --bs-alert-color: #12151c; }
+.alert-success { --bs-alert-bg: #e6f6ec; --bs-alert-color: #12151c; }
+.alert-warning { --bs-alert-bg: #fdf3dc; --bs-alert-color: #12151c; }
+.alert-danger { --bs-alert-bg: #fde8e8; --bs-alert-color: #12151c; }
+
+/* ---------- Cards and boxes: white, rounded, a hairline and a whisper of shadow ---------- */
+.card {
+  --bs-card-border-color: var(--rt-border); --bs-card-border-radius: var(--rt-radius); --bs-card-inner-border-radius: 13px;
+  --bs-card-bg: var(--rt-surface); box-shadow: var(--rt-shadow);
+  transition: box-shadow 0.25s var(--rt-ease), border-color 0.25s ease;
+}
+.row > [class*="col"] > .card:hover { box-shadow: var(--rt-shadow-lift); border-color: var(--rt-border-strong); }
+.Box { border: 1px solid var(--rt-border); border-radius: var(--rt-radius); background: var(--rt-surface); box-shadow: var(--rt-shadow); overflow: hidden; }
+.Box-header { padding: 14px 20px; border-bottom: 1px solid var(--rt-border); font-weight: 650; }
+.Box-header :is(h1, h2, h3, h4, h5, h6) { margin: 0; font-size: 14px; font-weight: 650; }
+.Box-body { padding: 20px; }
+.Box .list-group-item { padding: 12px 20px; }
+.list-group { --bs-list-group-border-color: var(--rt-border); --bs-list-group-border-radius: var(--rt-radius-sm); }
+
+/* Labels (small rounded tags) */
+.Label {
+  display: inline-block; padding: 2px 10px; font-size: 12px; font-weight: 550; line-height: 18px; white-space: nowrap;
+  color: var(--rt-label-fg); background: var(--rt-track); border-radius: 999px;
+}
+.Label--accent { color: var(--rt-accent-strong); background: var(--rt-accent-soft); }
+.Label--verified { color: #fff; background: var(--rt-fixed); font-weight: 600; }
+
+/* ---------- Case status: the same pill everywhere (templates/_status.html) ----------
+   Open = solid red with "!", fixed = solid green with a tick, checking = amber (the dot pulses),
+   stopped with an error = solid orange with a cross, closed = solid grey with a dash. The words are always shown,
+   so colour is never the only signal. */
+.State {
+  display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 999px;
+  font-size: 13px; font-weight: 600; line-height: 18px; white-space: nowrap;
+  background: var(--st-bg); color: var(--st-fg);
+}
+.State-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--st-dot); }
+.State--small { padding: 3px 10px 3px 8px; gap: 6px; font-size: 12px; line-height: 16px; }
+.State--small .State-dot { width: 6px; height: 6px; }
+.State--open { --st-bg: var(--rt-open); --st-fg: #fff; }
+.State--working { --st-bg: #fdf1d6; --st-fg: #8a5300; --st-dot: #e39b00; }
+.State--fixed { --st-bg: var(--rt-fixed); --st-fg: #fff; }
+.State--attention { --st-bg: var(--rt-error); --st-fg: #fff; }
+.State--closed { --st-bg: var(--rt-closed); --st-fg: #fff; }
+.State--neutral { --st-bg: #eceef2; --st-fg: #4a5160; --st-dot: #8b93a1; }
+.State--working .State-dot { animation: pulse 1.8s ease-out infinite; }
+.State-icon {
+  flex: none; width: 15px; height: 15px; border-radius: 50%; display: inline-grid; place-items: center;
+  background: rgba(255, 255, 255, 0.25); font-size: 10px; font-weight: 800; line-height: 1;
+}
+
+/* ---------- Tabs above the Cases list ---------- */
+.case-views { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.case-view {
+  display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 550;
+  border: 1px solid var(--rt-border-strong); background: var(--rt-surface); color: var(--rt-fg-muted);
+}
+.case-view:hover { color: var(--rt-ink); border-color: var(--rt-border-hover); text-decoration: none; }
+.case-view.active { color: var(--rt-ink); border-color: var(--rt-ink); box-shadow: inset 0 0 0 1px var(--rt-ink); }
+.case-view-dot { width: 9px; height: 9px; border-radius: 50%; background: #8b93a1; }
+.case-view--open .case-view-dot { background: var(--rt-open); }
+.case-view--fixed .case-view-dot { background: var(--rt-fixed); }
+.case-view-count { padding: 0 7px; border-radius: 999px; background: var(--rt-track); font-size: 12px; line-height: 18px; }
+
+/* ---------- Page numbers under the Cases list, in the same colours as the rest ---------- */
+.pagination {
+  --bs-pagination-color: var(--rt-fg); --bs-pagination-bg: var(--rt-surface); --bs-pagination-border-color: var(--rt-border-strong);
+  --bs-pagination-hover-color: var(--rt-ink); --bs-pagination-hover-bg: var(--rt-hover); --bs-pagination-hover-border-color: var(--rt-border-hover);
+  --bs-pagination-focus-color: var(--rt-ink); --bs-pagination-focus-bg: var(--rt-hover);
+  --bs-pagination-active-color: var(--rt-surface); --bs-pagination-active-bg: var(--rt-ink); --bs-pagination-active-border-color: var(--rt-ink);
+  --bs-pagination-disabled-color: var(--rt-fg-muted); --bs-pagination-disabled-bg: var(--rt-surface); --bs-pagination-disabled-border-color: var(--rt-border);
+}
+
+/* ---------- The big line on Case Detail ---------- */
+.case-banner {
+  display: flex; align-items: flex-start; gap: 14px; margin-bottom: 20px; padding: 14px 18px;
+  border: 1px solid var(--edge); border-left-width: 6px; border-radius: var(--rt-radius-sm); background: var(--tint);
+}
+.case-banner strong { font-size: 17px; }
+.case-banner-icon {
+  flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--edge); color: #fff; font-weight: 800;
+}
+.case-banner--open { --edge: var(--rt-open); --tint: var(--rt-open-tint); }
+.case-banner--attention { --edge: var(--rt-error); --tint: var(--rt-error-tint); }
+.case-banner--checking { --edge: #c98a00; --tint: var(--rt-wait-tint); }
+.case-banner--fixed { --edge: var(--rt-fixed); --tint: var(--rt-fixed-tint); }
+.case-banner--closed { --edge: var(--rt-closed); --tint: var(--rt-closed-tint); }
+
+/* ---------- Which repository still has open cases (left list and Dashboard) ---------- */
+.repo-flag {
+  display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 1px 9px;
+  border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 18px;
+}
+.repo-flag--open { background: var(--rt-open); color: #fff; }
+.repo-flag--clear { background: var(--rt-fixed-tint); color: var(--rt-fixed-fg); }
+.repo-flag-dot { width: 7px; height: 7px; border-radius: 50%; background: #fff; }
+.repo-status-row {
+  width: 100%; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 20px; border: 0; border-top: 1px solid var(--rt-border); background: transparent; color: var(--rt-fg); text-align: left;
+}
+.repo-status > form:first-child .repo-status-row { border-top: 0; }
+.repo-status-row:hover { background: var(--rt-soft-bg); }
+.repo-status-row--open { box-shadow: inset 4px 0 0 var(--rt-open); }
+.repo-status-name { min-width: 0; overflow-wrap: anywhere; }
+.repo-status-flags { display: flex; align-items: center; gap: 10px; }
+
+/* Where the saved Discord link posts to */
+.discord-target { padding: 12px 14px; border-radius: var(--rt-radius-sm); background: var(--rt-accent-soft); }
+
+/* ---------- Cases list ---------- */
+.case-table { font-size: 14px; }
+.case-table code { white-space: normal; overflow-wrap: anywhere; font-size: 12.5px; }   /* a long test name wraps only when the table would not fit */
+.case-table > :not(caption) > * > * { padding-left: 9px; padding-right: 9px; }
+.case-table > :not(caption) > * > :first-child { padding-left: 16px; }
+.case-table > :not(caption) > * > :last-child { padding-right: 16px; }
+.case-row { cursor: pointer; }
+.case-row > td { transition: background-color 0.15s ease; }
+.case-row:focus-within > td { background: var(--rt-soft-bg); }
+.case-table .status-link:hover { text-decoration: none; }
+/* A coloured edge on every row. Red = fix me, amber = being checked, green = fixed, grey = closed,
+   orange = stopped with an error. Open rows are tinted; finished rows are written in grey so they step back. */
+.case-row > td:first-child { box-shadow: inset 5px 0 0 var(--edge, transparent); }
+.case-row--open { --edge: var(--rt-open); }
+.case-row--checking { --edge: #e39b00; }
+.case-row--fixed { --edge: var(--rt-fixed); }
+.case-row--closed { --edge: var(--rt-closed); }
+.case-row--error { --edge: var(--rt-error); }
+.case-row--open > td { background: var(--rt-open-tint); }
+.case-row--fixed > td, .case-row--closed > td { color: var(--rt-fg-muted); }
+.case-row--fixed > td code, .case-row--closed > td code { color: var(--rt-fg-muted); }
+.filter-selects .form-select, .filter-selects .form-control { width: auto; max-width: 11rem; }
+
+/* ---------- Case Detail (laid out like an issue: title and status on top, facts in a side column) ---------- */
+.issue-title { font-size: 30px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; margin: 0 0 10px; word-break: break-word; }
+.issue-number { color: #8a91a0; font-weight: 400; margin-left: 10px; }
+.issue-meta { color: var(--rt-fg-muted); }
+.explanation-text { font-size: 17px; line-height: 1.65; margin: 0; max-width: 68ch; }
+.commit-message { white-space: pre-wrap; margin: 0; }
+/* The facts column: one white box per fact, so it is easy to see where each one starts and ends */
+.case-side { display: grid; gap: 12px; }
+.side-section { padding: 14px 16px; background: var(--rt-surface); border: 1px solid var(--rt-border); border-radius: 12px; box-shadow: var(--rt-shadow); }
+.side-heading { margin: 0 0 8px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; color: var(--rt-fg-muted); }
+.side-edit > summary { cursor: pointer; color: var(--rt-accent); font-size: 13px; margin-top: 8px; list-style: none; }
+.side-edit > summary::-webkit-details-marker { display: none; }
+.side-edit > summary:hover { color: var(--rt-accent-strong); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Steps of the search: a vertical timeline whose line draws itself */
+/* The steps sit in one white card. A line between two steps starts under the text, and a short connector
+   joins one badge to the next. */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline-item { position: relative; display: flex; gap: 14px; padding: 16px 20px; }
+.timeline-item + .timeline-item::before {
+  content: ""; position: absolute; top: 0; left: 58px; right: 0; height: 1px; background: var(--rt-border);
+}
+.timeline-item:not(:last-child)::after {
+  content: ""; position: absolute; left: 31px; top: 40px; bottom: -16px; width: 2px; background: var(--rt-border-strong);
+}
+.timeline-badge {
+  flex: none; position: relative; z-index: 1; width: 24px; height: 24px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: #e6f6ec; color: #11683a; box-shadow: 0 0 0 4px var(--rt-surface);   /* the ring keeps the connector off the badge */
+}
+.timeline-badge svg { width: 12px; height: 12px; }
+.timeline-badge--problem { background: #fde7e7; color: #b42318; }
+.timeline-body { flex: 1; min-width: 0; padding-top: 2px; }
+/* The step where the case ended: a tinted row, a thick coloured edge, a solid badge and a tag */
+.timeline-end { background: var(--end-tint); box-shadow: inset 5px 0 0 var(--end); }
+.timeline-end:last-child { border-radius: 0 0 var(--rt-radius) var(--rt-radius); }
+.timeline-end--fixed { --end: var(--rt-fixed); --end-tint: var(--rt-fixed-tint); }
+.timeline-end--closed { --end: var(--rt-closed); --end-tint: var(--rt-closed-tint); }
+.timeline-end--error { --end: var(--rt-error); --end-tint: var(--rt-error-tint); }
+.timeline-item.timeline-end .timeline-badge { background: var(--end); color: #fff; box-shadow: 0 0 0 4px var(--end-tint); }
+.timeline-end--error .text-danger { color: var(--rt-fg) !important; }
+.end-tag {
+  display: inline-block; margin-left: 8px; padding: 0 10px; border-radius: 999px; background: var(--end); color: #fff;
+  font-size: 11.5px; font-weight: 700; line-height: 19px; letter-spacing: 0.03em; text-transform: uppercase;
+}
+.raw-step { max-height: 16rem; overflow: auto; background: var(--rt-code-bg); padding: 12px; border-radius: var(--rt-radius-sm); font-size: 12.5px; }
+
+/* ---------- Dashboard ---------- */
+.display-6 { font-size: 36px; font-weight: 650; letter-spacing: -0.03em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.dash-chart { display: none; position: relative; margin-bottom: 0.75rem; }   /* shown by dashboard.js once Chart.js has drawn */
+.card h3.h6 { font-size: 14px; font-weight: 650; }
+.chart-fallback { display: block; overflow-x: auto; }   /* the per-week numbers, shown when the chart cannot be drawn */
+
+/* ---------- Tables ---------- */
+.table { --bs-table-bg: transparent; --bs-table-hover-bg: var(--rt-soft-bg); --bs-table-border-color: var(--rt-border); margin-bottom: 0; }
+.table > thead > tr > th {
+  background: var(--rt-head-bg); color: var(--rt-fg-muted); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  border-bottom: 1px solid var(--rt-border); white-space: nowrap;
+}
+.table > :not(caption) > * > * { padding: 12px; }
+.table-sm > :not(caption) > * > * { padding: 6px 8px; }
+.table > tbody > tr:last-child > * { border-bottom-width: 0; }
+
+/* ---------- First-run card (templates/_welcome.html) ---------- */
+.welcome-card { max-width: 640px; }
+.welcome-step-no {
+  flex: none; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--rt-accent-soft); color: var(--rt-accent-strong);
+  font-size: 0.8rem; font-weight: 650; display: flex; align-items: center; justify-content: center;
+}
+
+/* ---------- Sign-in pages (Login, Development sign-in): a centred card, no top bar ----------
+   The page adds the class auth-body (templates/login.html). The brand sits inside the card instead of the top bar,
+   unless the person is already signed in, who keeps the top bar and its Sign out link. */
+.auth-body { background: radial-gradient(60rem 28rem at 50% -8%, #dff1ee, transparent 70%), var(--rt-canvas); }
+.auth-body:not(.has-user) .site-header { display: none; }
+.auth-body .site-footer { margin-top: 0; padding: 20px 0; border-top: 0; text-align: center; }
+.auth-body #content > .alert { max-width: 1080px; margin: 24px auto 0 !important; }
+.auth-stage { min-height: calc(100vh - 64px); display: grid; place-items: center; padding: 24px 0; }
+.auth-body.has-user .auth-stage { min-height: calc(100vh - 120px); }
+
+.auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 36px; color: var(--rt-ink); font-weight: 650; letter-spacing: -0.01em; }
+.auth-eyebrow { margin: 0; font-size: 12.5px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--rt-accent); }
+.auth-title { margin: 6px 0 12px; font-size: 32px; font-weight: 650; letter-spacing: -0.025em; line-height: 1.15; }
+.auth-sub { margin: 0 0 28px; font-size: 15px; color: var(--rt-fg-muted); }
+.auth-note { margin: 16px 0 0; font-size: 13px; color: var(--rt-fg-muted); }
+.auth-alt { margin: 20px 0 0; padding-top: 20px; border-top: 1px solid var(--rt-border); font-size: 14px; }
+.auth-actions { display: flex; gap: 10px; }
+.auth-actions .btn-primary { flex: 1; }
+
+/* Login: the form on the left, a coloured About panel with a curved edge on the right */
+.auth-split {
+  width: 100%; max-width: 1080px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+  background: var(--rt-surface); border: 1px solid var(--rt-border); border-radius: 24px; overflow: hidden;
+  box-shadow: 0 24px 60px rgba(16, 24, 40, 0.12);
+}
+.auth-main { display: flex; flex-direction: column; justify-content: center; padding: 48px 56px; }
+.auth-main .btn-primary { --bs-btn-padding-y: 11px; --bs-btn-font-size: 15px; }
+
+/* The two forms (GitHub, Development) sit in the same grid cell, so the card keeps one height. The one that is not
+   shown fades and slides out of the way, and cannot be clicked or tabbed to. The new one comes in from the right. */
+.auth-panes { display: grid; }
+.auth-pane {
+  grid-area: 1 / 1; min-width: 0;
+  transition: opacity 0.35s var(--rt-ease) 0.1s, transform 0.5s var(--rt-ease) 0.1s, visibility 0s;
+}
+.auth-panes[data-view="github"] .auth-pane--dev,
+.auth-panes[data-view="dev"] .auth-pane--github {
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transition: opacity 0.25s var(--rt-ease), transform 0.4s var(--rt-ease), visibility 0s linear 0.4s;
+}
+.auth-panes[data-view="github"] .auth-pane--dev { transform: translateX(48px); }
+.auth-panes[data-view="dev"] .auth-pane--github { transform: translateX(-48px); }
+.auth-pane--dev .auth-title { margin-bottom: 24px; }
+.auth-aside {
+  position: relative; overflow: hidden; padding: 40px 44px 32px 88px; color: #fff;
+  background: linear-gradient(155deg, #0b5f58 0%, #08423e 60%, #12151c 135%);
+  border-radius: 140px 0 0 140px / 50% 0 0 50%;
+}
+.auth-aside::before {
+  content: ""; position: absolute; top: -140px; right: -120px; width: 380px; height: 380px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.16), transparent 66%);
+}
+.auth-aside > * { position: relative; }
+.auth-kicker, .auth-aside-sub { margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255, 255, 255, 0.8); }
+.auth-aside-title { margin: 0 0 12px; font-size: 26px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; color: #fff; }
+.auth-aside-text { margin: 0 0 16px; line-height: 1.6; color: rgba(255, 255, 255, 0.88); }
+.auth-graph { display: block; width: 100%; height: auto; margin: 0 0 18px; }
+.auth-graph text { font-family: var(--bs-body-font-family); }
+.auth-ping { transform-box: fill-box; transform-origin: center; animation: ping 2.2s ease-out infinite; }
+.auth-features { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.auth-features li { display: flex; align-items: flex-start; gap: 12px; }
+.auth-features strong { display: block; font-weight: 600; color: #fff; }
+.auth-features .note { display: block; font-size: 13.5px; line-height: 1.5; color: rgba(255, 255, 255, 0.85); }
+.auth-tick { flex: none; width: 22px; height: 22px; margin-top: 1px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, 0.16); }
+.auth-aside-foot { margin: 22px 0 0; padding-top: 16px; border-top: 1px solid rgba(255, 255, 255, 0.2); font-size: 13px; color: rgba(255, 255, 255, 0.85); }
+
+@media (max-width: 991.98px) {
+  .auth-split { grid-template-columns: minmax(0, 1fr); }
+  .auth-main { padding: 36px 28px; }
+  .auth-aside { padding: 32px 28px; border-radius: 0; }
+  .auth-title { font-size: 28px; }
+}
+
+/* ---------- Footer ---------- */
+.site-footer { margin-top: 64px; padding: 24px 0; color: var(--rt-fg-muted); font-size: 12.5px; border-top: 1px solid var(--rt-border); }
+
+/* ---------- Motion ----------
+   Small and quick, and only ever decoration: nothing is hidden behind an animation for more than half a second. */
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes drop { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+@keyframes ping { 0% { transform: scale(1); opacity: 0.55; } 80%, 100% { transform: scale(2.1); opacity: 0; } }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(227, 155, 0, 0.55); } 70%, 100% { box-shadow: 0 0 0 6px rgba(227, 155, 0, 0); } }
+
+/* Moving between pages: the browser cross-fades the page, the top bar stays put and the white tab pill glides.
+   Browsers that do not support this simply load the next page as usual. */
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.22s; }
+::view-transition-group(tab-pill) { animation-duration: 0.4s; animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1); }
+
+/* A page fades in; its cards, rows and steps then rise one after another */
+#content { animation: fade 0.3s ease both; }
+.page-header, .issue-title, .issue-meta, .Box, .welcome-card, .auth-split, .form-narrow, .form-card, .row > [class*="col"] > .card, .timeline-item, .side-section {
+  animation: rise 0.45s var(--rt-ease) both;
+}
+.page-grid > :nth-child(2) > * { animation-delay: 0.08s; }   /* the help column follows the form */
+.page-grid > :nth-child(2) > :nth-child(2) { animation-delay: 0.16s; }
+.case-table tbody tr { animation: fade 0.4s ease both; }
+.case-table tbody tr:nth-child(2), .timeline-item:nth-child(2), .side-section:nth-child(2), .row > [class*="col"]:nth-child(2) > .card { animation-delay: 0.05s; }
+.case-table tbody tr:nth-child(3), .timeline-item:nth-child(3), .side-section:nth-child(3), .row > [class*="col"]:nth-child(3) > .card { animation-delay: 0.1s; }
+.case-table tbody tr:nth-child(4), .timeline-item:nth-child(4), .side-section:nth-child(4) { animation-delay: 0.15s; }
+.case-table tbody tr:nth-child(5), .timeline-item:nth-child(5), .side-section:nth-child(5) { animation-delay: 0.2s; }
+.case-table tbody tr:nth-child(6), .timeline-item:nth-child(6), .side-section:nth-child(6) { animation-delay: 0.25s; }
+.case-table tbody tr:nth-child(7), .timeline-item:nth-child(7), .side-section:nth-child(7) { animation-delay: 0.3s; }
+.case-table tbody tr:nth-child(n+8), .timeline-item:nth-child(n+8), .side-section:nth-child(n+8) { animation-delay: 0.35s; }
+
+/* Things that open (raw data, "Correct the bug type") slide down a little */
+details[open] > :not(summary) { animation: drop 0.25s var(--rt-ease) both; }
+
+@media (max-width: 767.98px) {
+  .page-title { font-size: 24px; }
+  .issue-title { font-size: 24px; }
+  .page-header { padding-top: 24px; }
+  .filter-selects .form-select, .filter-selects .form-control { max-width: none; flex: 1 1 8rem; }
+}
+@media (max-width: 419.98px) {
+  .user-menu a:first-child { padding-right: 6px; }
+  .user-menu a:first-child > span:last-child { display: none; }   /* the user name is hidden, the round initial stays */
+}
+
+/* ---------- Dark mode ----------
+   base.html puts data-bs-theme="dark" on the page. Bootstrap changes its own parts; this changes ours. */
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+  --rt-ink: #f5f7fb;
+  --rt-fg: #e9edf5;
+  --rt-fg-muted: #b4bed1;
+  --rt-canvas: #283042;       /* a soft slate blue, not black */
+  --rt-surface: #333d52;
+  --rt-track: #404b63;
+  --rt-hover: #465270;
+  --rt-border: #47536c;
+  --rt-border-strong: #5a6784;
+  --rt-border-hover: #7584a3;
+  --rt-accent: #55e0cd;
+  --rt-accent-strong: #8aeee0;
+  --rt-accent-soft: #2b4f58;
+  --rt-ring: rgba(85, 224, 205, 0.3);
+  --rt-shadow: 0 1px 2px rgba(12, 17, 28, 0.25);
+  --rt-shadow-lift: 0 8px 24px rgba(12, 17, 28, 0.3);
+  --rt-soft-bg: #3a455c;
+  --rt-head-bg: #374158;
+  --rt-header-bg: rgba(40, 48, 66, 0.88);
+  --rt-code-bg: #43506a;
+  --rt-code-fg: #e6ebf5;
+  --rt-label-fg: #d5dcea;
+  --rt-danger: #ffaaa4;
+  --rt-open: #e0484f;
+  --rt-open-tint: #4d3646;
+  --rt-fixed: #2c9b47;
+  --rt-fixed-tint: #2f4a4d;
+  --rt-fixed-fg: #94ebb0;
+  --rt-wait-tint: #4c473d;
+  --rt-error: #de6b1f;
+  --rt-error-tint: #4d3e3d;
+  --rt-closed: #7f8ba6;
+  --rt-closed-tint: #3d475e;
+
+  --bs-body-color: #e9edf5;
+  --bs-body-color-rgb: 233, 237, 245;
+  --bs-body-bg: #283042;
+  --bs-body-bg-rgb: 40, 48, 66;
+  --bs-secondary-color: #b4bed1;
+  --bs-border-color: #47536c;
+  --bs-link-color: #55e0cd;
+  --bs-link-color-rgb: 85, 224, 205;
+  --bs-link-hover-color: #8aeee0;
+  --bs-link-hover-color-rgb: 138, 238, 224;
+  --bs-code-color: #e6ebf5;
+  --bs-success-rgb: 148, 235, 176;
+  --bs-danger-rgb: 255, 170, 164;
+}
+[data-bs-theme="dark"] .brand-mark { color: #283042; }
+[data-bs-theme="dark"] .btn-primary {
+  --bs-btn-color: #222939; --bs-btn-bg: #eef1f7; --bs-btn-border-color: #eef1f7;
+  --bs-btn-hover-color: #222939; --bs-btn-hover-bg: #fff; --bs-btn-hover-border-color: #fff;
+  --bs-btn-active-color: #222939; --bs-btn-active-bg: #d5dae5; --bs-btn-active-border-color: #d5dae5;
+  --bs-btn-disabled-color: #222939; --bs-btn-disabled-bg: #8590a8; --bs-btn-disabled-border-color: #8590a8;
+}
+[data-bs-theme="dark"] .btn-outline-danger { --bs-btn-border-color: #8f555c; }
+[data-bs-theme="dark"] .alert-info { --bs-alert-bg: #34496d; --bs-alert-color: var(--rt-fg); }
+[data-bs-theme="dark"] .alert-success { --bs-alert-bg: #2f4e4b; --bs-alert-color: var(--rt-fg); }
+[data-bs-theme="dark"] .alert-warning { --bs-alert-bg: #574b32; --bs-alert-color: var(--rt-fg); }
+[data-bs-theme="dark"] .alert-danger { --bs-alert-bg: #58394a; --bs-alert-color: var(--rt-fg); }
+[data-bs-theme="dark"] .State--working { --st-bg: #5a4d2a; --st-fg: #ffe099; --st-dot: #f5b62c; }
+[data-bs-theme="dark"] .State--neutral { --st-bg: #47536c; --st-fg: #d5dcea; }
+[data-bs-theme="dark"] .timeline-badge { background: #2f4e4b; color: #94ebb0; }
+[data-bs-theme="dark"] .timeline-badge--problem { background: #58394a; color: #ffaaa4; }
+[data-bs-theme="dark"] .repo-title .sep { color: #7f8ca8; }
+[data-bs-theme="dark"] .issue-number { color: #9ba7bf; }
+[data-bs-theme="dark"] .form-control::placeholder { color: #9ba7bf; }
+[data-bs-theme="dark"] .terminal { background: #1d2331; color: #e9edf5; }
+[data-bs-theme="dark"] .auth-body, [data-bs-theme="dark"] body.auth-body {
+  background: radial-gradient(60rem 28rem at 50% -8%, #2f5960, transparent 70%), var(--rt-canvas);
+}
+
+/* ---------- Switching light / dark rolls in as a wave from the right (static/app.js draws its edge) ----------
+   While it runs, the whole page is one picture (the top bar and tab pill are not moved on their own) and the
+   usual cross-fade is off. */
+.theme-wave * { view-transition-name: none !important; }
+.theme-wave::view-transition-old(root), .theme-wave::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+/* People who ask their system for less motion get none: no animation, no page transition, instant hovers */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important; transition-delay: 0s !important;
+  }
+  @view-transition { navigation: none; }
+}

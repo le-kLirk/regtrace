@@ -1,0 +1,12 @@
+# Base image for running STUDENT tests.
+# Build phase (internet on): regtrace/pipeline/runner.py installs the student repository's requirements on top
+# of this image, and tags the result with a hash of the requirements file so it is built only once.
+# Run phase (internet off): network_mode="none", user 1000, read-only root filesystem,
+# 1 CPU, 1 GB RAM, 5-minute time limit (see .env: CONTAINER_CPU, CONTAINER_MEM, TEST_TIMEOUT).
+FROM python:3.11-slim
+
+RUN pip install --no-cache-dir pytest
+# /work holds the student's code and /out holds pytest's report. Both belong to the non-admin user.
+RUN useradd --uid 1000 --create-home runner && mkdir /work /out && chown runner:runner /work /out
+USER runner
+WORKDIR /work

@@ -1,0 +1,164 @@
+{# Case Detail screen (Enquiry): steps of the search, commit message.
+   Laid out like a GitHub issue: title and status on top, the explanation as the main box, facts in a side column,
+   the steps as a timeline. #}
+{% extends "base.html" %}
+{% from "_status.html" import status_badge %}
+{% block title %}Case {{ case.number }} of {{ case.repository.full_name }}{% endblock %}
+{% block content %}
+{% set who = case.author.login if case.author else (case.author_email or "") %}
+{% set more_tests = case.test_ids | length - 1 %}
+<div class="page-header d-block pb-3">
+  <h1 class="issue-title">Case {{ case.number }}<span class="issue-number">{{ case.repository.full_name }}</span></h1>
+  <div class="issue-meta d-flex flex-wrap align-items-center gap-2">
+    {{ status_badge(case.state) }}
+    <span>
+      {% if case.culprit_sha %}Commit <code>{{ case.culprit_sha[:8] }}</code>{% if who %} by <strong>{{ who }}</strong>{% endif %} broke
+      {% else %}No guilty commit found for
+      {% endif %}<code>{{ case.test_ids[0] }}</code>{% if more_tests > 0 %} and {{ more_tests }} more{% endif %}.
+    </span>
+  </div>
+</div>
+
+{# One big line that says what situation the case is in and whether anybody has to do something #}
+{% set group = case_group(case.state) %}
+{% set headline, advice = {
+    "FIXED": ("Fixed", "The test passed again, so RegTrace closed this case. Nothing to do."),
+    "TEST_REMOVED": ("Closed", "The failing test was deleted or skipped. Nothing left to check."),
+    "FLAKY": ("Closed", "The test passes and fails at random. Nobody is blamed."),
+    "ENV_DRIFT": ("Closed", "The old commit fails too, so something outside the code changed. Nobody is blamed."),
+    "ERROR": ("Stopped", "RegTrace could not finish checking this case. The reason is shown below.")
+}.get(case.state, ("Still open", "This test is still failing. Fix the code and push, and RegTrace closes the case by itself.")
+      if group == "open" else ("Still checking", "RegTrace is working on this case. Refresh the page in a minute.")) %}
+<div class="case-banner case-banner--{{ 'attention' if case.state == 'ERROR' else group }}">
+  <span class="case-banner-icon" aria-hidden="true">{{ "✕" if case.state == "ERROR" else {"fixed": "✓", "open": "!", "checking": "…"}.get(group, "–") }}</span>
+  <div>
+    <strong>{{ headline }}{% if case.state == "FIXED" and case.fixed_at %} on {{ case.fixed_at | local }}{% endif %}</strong>
+    <span class="d-block">{{ advice }}</span>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-9">
+    <section class="Box mb-4" aria-labelledby="explanation-title">
+      <div class="Box-header"><h2 id="explanation-title">Explanation</h2></div>
+      <div class="Box-body">
+        <p class="explanation-text">{{ case.explanation or "No AI explanation for this case. Showing the facts only." }}</p>
+        {% if case.suspect_function %}<p class="text-muted mt-3 mb-0">Suspect function: <code>{{ case.suspect_function }}</code></p>{% endif %}
+        {% if case.error_message %}<div class="alert alert-warning mt-3 mb-0">{{ case.error_message }}</div>{% endif %}
+      </div>
+    </section>
+
+    {% if case.commit_message %}
+    <section class="Box mb-4" aria-labelledby="commit-title">
+      <div class="Box-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <h2 id="commit-title">Guilty commit</h2>
+        <code>{{ (case.culprit_sha or "")[:8] }}</code>
+      </div>
+      <div class="Box-body"><p class="commit-message">{{ case.commit_message }}</p></div>
+    </section>
+    {% endif %}
+
+    <h2 class="section-title">Steps of the search</h2>
+    {% if steps %}
+    <ol class="timeline Box case-steps">
+      {% for s in steps %}
+      {# The step where the case ended stands out: green = fixed, grey = closed, orange = error #}
+      <li class="timeline-item{% if s.end %} timeline-end timeline-end--{{ s.end }}{% endif %}">
+        <span class="timeline-badge{% if not s.ok %} timeline-badge--problem{% endif %}" aria-hidden="true">
+          {% if s.end == "closed" %}<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 8h8" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+          {% elif s.ok %}<svg width="16" height="16" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          {% else %}<svg width="16" height="16" viewBox="0 0 16 16"><path d="M4 4l8 8M12 4l-8 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>{% endif %}
+        </span>
+        <div class="timeline-body">
+          <div class="d-flex flex-wrap justify-content-between gap-2">
+            <span><strong>{{ s.title }}</strong>{% if s.end %}<span class="end-tag">{{ {"fixed": "Fixed", "closed": "Closed", "error": "Error"}[s.end] }}</span>{% endif %}</span>
+            <small class="text-muted">
+              {{ s.finished_at | local("%d %b %H:%M:%S") }}
+              {% if s.seconds is not none %} &middot; {{ "%.1f" | format(s.seconds) }} s{% endif %}
+            </small>
+          </div>
+          <div class="{{ '' if s.ok else 'text-danger' }}"><span class="visually-hidden">{{ "OK" if s.ok else "Problem" }}: </span>{{ s.summary }}</div>
+          {% if s.details %}
+          <ul class="small text-muted mb-0 mt-1">{% for d in s.details %}<li>{{ d }}</li>{% endfor %}</ul>
+          {% endif %}
+          {% if s.raw %}
+          <details class="small mt-1"><summary class="text-muted">Raw data</summary><pre class="mb-0 raw-step">{{ s.raw }}</pre></details>
+          {% endif %}
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="text-muted">No steps yet: the worker has not started on this case.</p>
+    {% endif %}
+  </div>
+
+  <aside class="col-lg-3" aria-label="Case details">
+  <div class="case-side">
+    {# Without a guilty commit there is no author, so the box is left out (the banner says why) #}
+    {% if who %}
+    <div class="side-section">
+      <h2 class="side-heading">Author</h2>
+      <span class="avatar avatar--light me-1" aria-hidden="true">{{ who[:1] | upper }}</span><strong>{{ who }}</strong>
+    </div>
+    {% endif %}
+
+    <div class="side-section">
+      <h2 class="side-heading">Bug type</h2>
+      {% if case.bug_type %}<span class="Label Label--accent">{{ case.bug_type | replace("_", " ") }}</span>
+      {% if case.bug_type_source %}<small class="text-muted">({{ case.bug_type_source }})</small>{% endif %}
+      {% else %}<span class="text-muted">not set</span>{% endif %}
+      <details class="side-edit">
+        <summary>Correct the bug type</summary>
+        <form method="post" action="/cases/{{ case.id }}/label" class="mt-2">
+          <label class="visually-hidden" for="bug_type">Bug type</label>
+          <select class="form-select mb-2" id="bug_type" name="bug_type">{% for b in bug_types %}<option {% if b == case.bug_type %}selected{% endif %}>{{ b }}</option>{% endfor %}</select>
+          <button class="btn btn-sm btn-outline-secondary" data-busy="Saving&hellip;">Save bug type</button>
+        </form>
+      </details>
+    </div>
+
+    <div class="side-section">
+      <h2 class="side-heading">Evidence level</h2>
+      {% if case.evidence_level == "verified" %}<span class="Label Label--verified">&#10003; verified</span>
+      {% elif case.evidence_level %}{{ case.evidence_level | replace("_", " ") }}
+      {% else %}<span class="text-muted">none</span>{% endif %}
+      {# Say what the word means (pipeline/verifier.py and, for "verified", pipeline/hunk_undo.py) #}
+      {% set meaning = {"verified": "Proven: with the AI's suspect function changed back, the test passes again.",
+                        "unverified": "The AI's answer passed the basic checks, but it is not proven by running the code.",
+                        "facts_only": "The AI gave no answer that passed the checks, so only the facts are shown."}.get(case.evidence_level) %}
+      {% if meaning %}<small class="d-block text-muted mt-1">{{ meaning }}</small>{% endif %}
+    </div>
+
+    <div class="side-section">
+      <h2 class="side-heading">Failing test{% if more_tests > 0 %}s{% endif %}</h2>
+      {% for t in case.test_ids %}<code class="d-block mb-1 text-break">{{ t }}</code>{% endfor %}
+    </div>
+
+    <div class="side-section">
+      <h2 class="side-heading">Good / bad commit</h2>
+      <code>{{ case.good_sha[:8] }}</code> / <code>{{ case.bad_sha[:8] }}</code>
+    </div>
+
+    {% if not case.culprit_sha %}
+    <div class="side-section">
+      <h2 class="side-heading">Guilty commit</h2>
+      <span class="text-muted">not found</span>
+    </div>
+    {% endif %}
+
+    <div class="side-section">
+      <h2 class="side-heading">Opened</h2>
+      {{ case.opened_at | local }}
+    </div>
+
+    {% if case.fixed_at %}
+    <div class="side-section">
+      <h2 class="side-heading">Fixed</h2>
+      {{ case.fixed_at | local }}
+    </div>
+    {% endif %}
+  </div>
+  </aside>
+</div>
+{% endblock %}

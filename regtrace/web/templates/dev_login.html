@@ -1,0 +1,6 @@
+{# Development sign-in. The same page as the login screen, with the Development sign-in pane already open.
+   (The login screen slides to it in the browser; this address is for opening it directly and for browsers without JavaScript.) #}
+{% extends "login.html" %}
+{% set dev_login = true %}
+{% set dev_open = true %}
+{% block title %}Development sign-in{% endblock %}

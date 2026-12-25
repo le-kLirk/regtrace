@@ -1,0 +1,21 @@
+{
+  "P01": "yes: a 1-day-late book now gets 0.0 instead of 0.5",
+  "P02": "partly: expected and got are right, but the cause is muddled (does not say range(1, n) skips the first name)",
+  "P03": "yes: AttributeError because .title is read from None (says 'returned None', a small slip)",
+  "P04": "yes: subtracts the discount instead of multiplying by (1 - discount)",
+  "P05": "yes: new required loan_days, so the old call raises TypeError",
+  "P06": "yes: returns a Loan instead of the fine",
+  "P07": "yes: prints a message instead of raising ValueError",
+  "P08": "yes: max_loans 5 to 3 in settings.json, so borrow raises ValueError on the 4th book",
+  "P09": "no: misses that the title check lost .lower(); 'does not check the author's title' is wrong",
+  "P10": "partly: right change, but 'last day of the month' is made up (it is the card's expiry day)",
+  "_notes": [
+    "Prompt v1 on the same evidence: explanation right 4/10 (P04, P06, P07, P08); P01, P02, P03, P05, P10 partly; P09 no. Prompt v2 gives 7/10.",
+    "The gain is on the dev set (1/5 right with v1, 4/5 with v2), where the prompt was tuned. On the test set both versions get 3/5 (P04, P07, P08), and v2 made no explanation worse.",
+    "Two variants were tried and dropped: a longer rule about errors made P01 worse ('always returns 0.0').",
+    "The same prompt twice can give slightly different wording (P06, P07, P09 changed between runs) even at temperature 0 with a fixed seed, probably from the GPU. Whether each answer was right did not change.",
+    "P09 is the hard case in every version: the rules say unknown and the AI says condition_changed (the answer sheet says other). The verifier cannot catch wrong reasoning, only made-up names and bad format.",
+    "P08: the answer sheet names can_borrow, the AI names borrow, the function that raises the error in the call path. For a settings-only change both are fair, but the strict score counts it wrong.",
+    "Every answer is 'unverified' because the 'verified' level needs hunk-undo, which these scoring runs did not use."
+  ]
+}

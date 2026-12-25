@@ -1,0 +1,51 @@
+# Starts the whole system on one computer:  docker compose up --build
+# Ollama is NOT in here: install it on the host machine and keep it running.
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: regtrace
+      POSTGRES_PASSWORD: regtrace
+      POSTGRES_DB: regtrace
+    ports:
+      # Lets DBeaver on your laptop look inside the database at localhost port 5433.
+      # 5433, not 5432, so it does not clash with a PostgreSQL already installed on your laptop.
+      # Inside Docker, web and worker still use db:5432.
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U regtrace"]
+      interval: 3s
+      retries: 20
+
+  web:
+    build: .
+    env_file: .env
+    command: sh -c "alembic upgrade head && uvicorn regtrace.web.app:app --host 0.0.0.0 --port 8000 --reload"
+    ports:
+      - "8000:8000"
+    volumes:
+      - .:/app               # your code changes show up without rebuilding
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  worker:
+    build: .
+    env_file: .env
+    command: python -m regtrace.worker
+    volumes:
+      - .:/app
+      # Lets the worker start the test sandbox containers. Only for our own host machine.
+      - /var/run/docker.sock:/var/run/docker.sock
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"   # reach Ollama on the host machine
+
+volumes:
+  pgdata:

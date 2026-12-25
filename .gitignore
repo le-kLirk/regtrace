@@ -1,0 +1,21 @@
+# Secrets: never commit these
+.env
+*.pem
+secrets/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Local data (cloned student repositories, SQLite test databases)
+data/
+*.db
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

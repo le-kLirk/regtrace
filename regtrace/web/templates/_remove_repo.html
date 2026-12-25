@@ -1,0 +1,9 @@
+{# The button that takes a repository out of RegTrace. It asks "are you sure" first.
+   Used on the Repository screen and in the "not found on GitHub" notice. #}
+{% macro remove_button(team, label, style) %}
+<form method="post" action="/repos/remove" class="m-0"
+      onsubmit="return confirm('Remove {{ team.repository.full_name }} from RegTrace? Its cases and test history are deleted here. This cannot be undone. Nothing changes on GitHub.')">
+  <input type="hidden" name="team_id" value="{{ team.id }}">
+  <button class="btn btn-sm {{ style }}">{{ label }}</button>
+</form>
+{% endmacro %}

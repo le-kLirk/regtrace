@@ -1,0 +1,26 @@
+# Web app and database
+fastapi>=0.115,<1
+# FastAPI's built-in telemetry crashes on every page with opentelemetry-api 1.46 (Dec 2026).
+# Remove this line once a newer FastAPI works with it.
+opentelemetry-api<1.46
+uvicorn[standard]>=0.30
+jinja2>=3.1
+python-multipart>=0.0.9
+itsdangerous>=2.1
+sqlalchemy>=2.0,<3
+alembic>=1.13
+psycopg[binary]>=3.1
+pydantic-settings>=2.2
+
+# Calling GitHub, Discord and Ollama
+httpx>=0.27
+# Signing in as our GitHub App with its private key
+pyjwt[crypto]>=2.8
+# Encrypting the Discord webhook link in the database
+cryptography>=42
+
+# Starting the test sandbox containers
+docker>=7.0
+
+# Tests
+pytest>=8.0

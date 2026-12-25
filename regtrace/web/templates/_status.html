@@ -1,0 +1,33 @@
+{# The one place that decides how a case state looks. Use:
+     {% from "_status.html" import status_badge %}   then   {{ status_badge(case.state) }}
+   The pill says the situation first ("Open", "Fixed", "Closed", "Checking"), then the detail.
+   open = solid red with "!", fixed = solid green with a tick, checking = amber (the dot pulses),
+   stopped with an error = solid orange with a cross, closed = solid grey with a dash. The words are always written
+   out, so colour is never the only signal. The colours themselves are in static/style.css (.State--open and so on). #}
+
+{% macro status_badge(state, small=False) -%}
+  {%- set role, words = {
+      "DETECTED": ("working", "Checking · detected"),
+      "TRIAGING": ("working", "Checking · triaging"),
+      "CONFIRMED": ("working", "Checking · confirmed"),
+      "BISECTING": ("working", "Checking · bisecting"),
+      "CULPRIT_FOUND": ("working", "Checking · culprit found"),
+      "EXPLAINING": ("working", "Checking · explaining"),
+      "NOTIFYING": ("working", "Checking · notifying"),
+      "NOTIFIED": ("open", "Open · notified"),
+      "INCONCLUSIVE": ("open", "Open · inconclusive"),
+      "NOTIFY_FAILED": ("open", "Open · message not sent"),
+      "FIXED": ("fixed", "Fixed"),
+      "ERROR": ("attention", "Stopped · error"),
+      "FLAKY": ("closed", "Closed · flaky"),
+      "ENV_DRIFT": ("closed", "Closed · environment"),
+      "TEST_REMOVED": ("closed", "Closed · test removed")
+  }.get(state, ("neutral", state | replace("_", " ") | lower | capitalize)) -%}
+  <span class="State State--{{ role }}{% if small %} State--small{% endif %}">
+    {%- if role == "open" %}<span class="State-icon" aria-hidden="true">!</span>
+    {%- elif role == "fixed" %}<span class="State-icon" aria-hidden="true">&#10003;</span>
+    {%- elif role == "attention" %}<span class="State-icon" aria-hidden="true">&#10005;</span>
+    {%- elif role == "closed" %}<span class="State-icon" aria-hidden="true">&ndash;</span>
+    {%- else %}<span class="State-dot" aria-hidden="true"></span>{% endif -%}
+    {{ words }}</span>
+{%- endmacro %}

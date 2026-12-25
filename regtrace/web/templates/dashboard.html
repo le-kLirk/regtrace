@@ -1,0 +1,135 @@
+{# Dashboard screen (Enquiry): My errors, Team errors, charts. #}
+{% extends "base.html" %}
+{% from "_welcome.html" import welcome %}
+{% block title %}Dashboard{% endblock %}
+
+{% macro count_table(rows, heading, empty, words=True) %}
+  {% if rows %}
+  <table class="table table-sm mb-0 small">
+    <thead><tr><th>{{ heading }}</th><th class="text-end">Cases</th></tr></thead>
+    <tbody>{% for name, n in rows %}<tr><td>{{ name | replace("_", " ") if words else name }}</td><td class="text-end">{{ n }}</td></tr>{% endfor %}</tbody>
+  </table>
+  {% else %}<p class="text-muted small mb-0">{{ empty }}</p>{% endif %}
+{% endmacro %}
+
+{% macro week_table(rows) %}
+  <table class="table table-sm small text-center mb-2 chart-fallback">
+    <tr class="text-muted">{% for label, n in rows %}<td>{{ label }}</td>{% endfor %}</tr>
+    <tr>{% for label, n in rows %}<td>{{ n }}</td>{% endfor %}</tr>
+  </table>
+{% endmacro %}
+
+{% macro chart(id, kind, rows, label) %}
+  {# Drawn by Chart.js when it is loaded; the table next to it always shows the same numbers #}
+  <div class="dash-chart"><canvas id="{{ id }}" data-kind="{{ kind }}" data-label="{{ label }}"
+          data-labels='{{ rows | map(attribute=0) | map("replace", "_", " ") | list | tojson }}'
+          data-values='{{ rows | map(attribute=1) | list | tojson }}' aria-hidden="true"></canvas></div>
+{% endmacro %}
+
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Dashboard</h1>
+</div>
+
+{% if not team or not team.repository %}
+{# No repository yet: a row of zeros would look like "all good", so show the welcome card instead #}
+{{ welcome("Your numbers and charts will appear on this screen.") }}
+{% else %}
+{# At a glance, which repository still has something to fix. A row opens that repository's cases. #}
+<h2 class="section-title">Your repositories</h2>
+{% set counts = case_counts(user) %}
+<div class="Box mb-5 repo-status">
+  {% for t in repo_teams %}
+  {% set n = counts[t.repository.id] %}
+  <form method="post" action="/repos/select" class="m-0">
+    <input type="hidden" name="team_id" value="{{ t.id }}">
+    <input type="hidden" name="page" value="/cases">
+    <button class="repo-status-row{% if n['open'] %} repo-status-row--open{% endif %}">
+      <span class="repo-status-name"><strong>{{ t.repository.full_name }}</strong> <small class="text-muted">branch {{ t.repository.branch }}</small></span>
+      <span class="repo-status-flags">
+        {% if n["open"] %}<span class="State State--open State--small"><span class="State-icon" aria-hidden="true">!</span>{{ n["open"] }} open</span>
+        {% elif n["fixed"] or n["closed"] %}<span class="State State--fixed State--small"><span class="State-icon" aria-hidden="true">&#10003;</span>Nothing open</span>
+        {% else %}<span class="State State--neutral State--small"><span class="State-dot" aria-hidden="true"></span>No cases yet</span>{% endif %}
+        {% if n["fixed"] %}<small class="text-muted">{{ n["fixed"] }} fixed</small>{% endif %}
+      </span>
+    </button>
+  </form>
+  {% endfor %}
+</div>
+
+<h2 class="section-title">My errors <small class="text-muted fw-normal">(only you can see this, counted over all your repositories)</small></h2>
+<div class="row g-3 mb-5">
+  <div class="col-md-4">
+    <div class="card card-body h-100">
+      <div class="d-flex justify-content-between text-center">
+        <div><div class="display-6">{{ mine.total }}</div><small class="text-muted">my errors</small></div>
+        <div><div class="display-6">{{ mine.still_open }}</div><small class="text-muted">still open</small></div>
+        <div><div class="display-6">{{ mine.fixed }}</div><small class="text-muted">fixed</small></div>
+      </div>
+      <h3 class="h6 mt-3">Still open</h3>
+      {% if my_open %}
+      <ul class="list-unstyled small mb-0">
+        {% for c in my_open %}<li><a href="/cases/{{ c.id }}">Case {{ c.number }}</a> in {{ c.repository.full_name }} <code>{{ c.test_ids[0] }}</code>{% if c.test_ids | length > 1 %} and {{ c.test_ids | length - 1 }} more{% endif %}</li>{% endfor %}
+      </ul>
+      {% else %}<p class="text-muted small mb-0">Nothing open. Well done.</p>{% endif %}
+      {% if my_fixed %}
+      <h3 class="h6 mt-3">Recently fixed</h3>
+      <ul class="list-unstyled small mb-0">
+        {% for c in my_fixed %}<li><span class="text-success" aria-hidden="true">&#10003;</span> <a href="/cases/{{ c.id }}">Case {{ c.number }}</a> in {{ c.repository.full_name }}</li>{% endfor %}
+      </ul>
+      {% endif %}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card card-body h-100">
+      <h3 class="h6">My bug types</h3>
+      {{ chart("my-types", "hbar", mine.bug_types, "My errors") }}
+      {{ count_table(mine.bug_types, "Bug type", "No errors from your commits yet.") }}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card card-body h-100">
+      <h3 class="h6">My errors per week</h3>
+      {{ chart("my-weeks", "bar", mine.per_week, "My errors") }}
+      {{ week_table(mine.per_week) }}
+      <p class="small text-muted mb-0">Average time to fix: {{ mine.average_fix }}</p>
+    </div>
+  </div>
+</div>
+
+<h2 class="section-title">Team errors <small class="text-muted fw-normal">({{ team.repository.full_name }})</small></h2>
+<div class="row g-3">
+  <div class="col-md-4">
+    <div class="card card-body h-100">
+      <div class="d-flex justify-content-between text-center">
+        <div><div class="display-6">{{ ours.total }}</div><small class="text-muted">team errors</small></div>
+        <div><div class="display-6">{{ ours.still_open }}</div><small class="text-muted">still open</small></div>
+        <div><div class="display-6">{{ ours.fixed }}</div><small class="text-muted">fixed</small></div>
+      </div>
+      <h3 class="h6 mt-3">Average time to fix</h3>
+      <p class="fs-5 mb-3">{{ ours.average_fix }}</p>
+      <h3 class="h6">Test files that fail most often</h3>
+      {{ count_table(ours.test_files, "Test file", "No errors yet.", words=False) }}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card card-body h-100">
+      <h3 class="h6">Most common bug types</h3>
+      {{ chart("team-types", "hbar", ours.bug_types, "Team errors") }}
+      {{ count_table(ours.bug_types, "Bug type", "No errors yet.") }}
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card card-body h-100">
+      <h3 class="h6">Team errors per week</h3>
+      {{ chart("team-weeks", "bar", ours.per_week, "Team errors") }}
+      {{ week_table(ours.per_week) }}
+      <p class="small text-muted mb-0">Flaky and environment cases are not counted: nobody caused them.</p>
+    </div>
+  </div>
+</div>
+
+<script src="/static/vendor/chartjs-4.4.7/chart.umd.min.js"></script>
+<script src="/static/dashboard.js?v=x15a"></script>
+{% endif %}
+{% endblock %}

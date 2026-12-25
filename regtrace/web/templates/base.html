@@ -1,0 +1,139 @@
+{# Shared page layout for all 8 screens. A light top bar, then the repository title with
+   tabs, then the page (see static/style.css for the look and the small animations). #}
+{% from "_remove_repo.html" import remove_button %}
+{# menu_link: one tab. It is highlighted when the current page address starts with `path`. #}
+{% macro menu_link(path, label) -%}
+  {%- set here = request.url.path.startswith(path) -%}
+  <li class="nav-item"><a class="nav-link{% if here %} active{% endif %}" href="{{ path }}"{% if here %} aria-current="page"{% endif %}>{{ label }}</a></li>
+{%- endmacro %}
+{# The repositories the user has connected and the one that is open now #}
+{% set my_repos = (user.teams() | selectattr("repository") | list) if user else [] %}
+{% set open_team = user.active_team() if user else none %}
+{% set open_repo = open_team.repository if open_team and open_team.repository else none %}
+{# Open and fixed cases of each repository, for the flags in the list on the left #}
+{% set counts = case_counts(user) if my_repos else {} %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Regression Tracing{% endblock %}</title>
+  {# Dark mode: set before anything is drawn, so a dark page never flashes white. The person's own choice
+     (the button in the top bar) wins; before that we follow the computer's setting. #}
+  <script>
+    (function () {
+      var saved = null;
+      try { saved = localStorage.getItem("rt-theme"); } catch (e) { /* storage blocked: follow the computer */ }
+      var dark = saved ? saved === "dark" : window.matchMedia("(prefers-color-scheme: dark)").matches;
+      document.documentElement.setAttribute("data-bs-theme", dark ? "dark" : "light");
+    })();
+  </script>
+  {# Bootstrap is saved inside the project (static/vendor) so every screen looks right without internet. #}
+  <link href="/static/vendor/bootstrap-5.3.3/bootstrap.min.css" rel="stylesheet">
+  {# ?v=x17a makes a browser that kept the old copy of these files fetch the new ones. Change it when you change them. #}
+  <link href="/static/style.css?v=x17a" rel="stylesheet">
+  <script src="/static/app.js?v=x17a" defer></script>
+</head>
+<body class="d-flex flex-column min-vh-100{% if user %} has-user{% endif %} {% block body_class %}{% endblock %}">
+<a class="skip-link visually-hidden-focusable" href="#content">Skip to main content</a>
+
+<header class="site-header">
+  <div class="container site-header-inner">
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg width="18" height="18" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.4" fill="currentColor"/><circle cx="6" cy="19" r="2.4" fill="currentColor"/><circle cx="18" cy="9" r="2.4" fill="currentColor"/><path d="M6 7.4v9.2M18 11.4c0 4.2-6.5 3.2-12 6.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </span>
+      <span>Regression Tracing</span>
+    </a>
+    {% if user %}
+    <div class="user-menu">
+      <button type="button" class="theme-toggle" data-theme-toggle aria-label="Dark mode" aria-pressed="false" title="Light or dark">
+        <svg class="theme-moon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 9.8A5.8 5.8 0 0 1 6.2 2.5a5.8 5.8 0 1 0 7.3 7.3z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <svg class="theme-sun" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M13 3l-1.4 1.4M4.4 11.6L3 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+      </button>
+      <a href="/profile" title="Your profile"><span class="avatar" aria-hidden="true">{{ user.login[:1] | upper }}</span><span>{{ user.login }}</span></a>
+      <a href="/logout">Sign out</a>
+    </div>
+    {% endif %}
+  </div>
+</header>
+
+{% if user %}
+<div class="subhead">
+  <div class="container">
+    {% if open_repo %}
+    {% set parts = open_repo.full_name.split("/", 1) %}
+    <div class="repo-title">
+      <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5C3 1.7 3.7 1 4.5 1H13v11H4.5c-.8 0-1.5.7-1.5 1.5v-11z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/><path d="M4.5 12H13v2.5H4.5c-.8 0-1.5-.7-1.5-1.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+      {% if parts | length > 1 %}<span class="owner">{{ parts[0] }}</span><span class="sep">/</span><strong>{{ parts[1] }}</strong>{% else %}<strong>{{ open_repo.full_name }}</strong>{% endif %}
+      <span class="Label">branch {{ open_repo.branch }}</span>
+    </div>
+    {% endif %}
+    <nav class="tabs" aria-label="Main">
+      <ul class="nav">
+        {{ menu_link("/cases", "Cases") }}
+        {{ menu_link("/dashboard", "Dashboard") }}
+        {{ menu_link("/report", "Report regression") }}
+        {{ menu_link("/repos/connect", "Repository") }}
+        {{ menu_link("/team/settings", "Team settings") }}
+      </ul>
+    </nav>
+  </div>
+</div>
+{% endif %}
+
+<div class="container flex-grow-1">
+  <div class="row">
+    {# Sidebar: click a repository to see its cases, dashboard and settings. On a narrow screen it folds into
+       one row (static/app.js). #}
+    {% if my_repos %}
+    <aside class="col-lg-3 col-xl-2 pt-3 pt-lg-4 repo-rail" aria-label="Your repositories">
+      <details class="repo-menu" open>
+        <summary class="d-lg-none">
+          <span class="d-block small text-muted">Repository</span>
+          <strong class="d-block text-break">{{ open_repo.full_name if open_repo else "Choose a repository" }}</strong>
+        </summary>
+        <h2 class="rail-title d-none d-lg-flex">Repositories <span class="rail-count">{{ my_repos | length }}</span></h2>
+        <div class="list-group">
+          {% for t in my_repos %}
+          <form method="post" action="/repos/select">
+            <input type="hidden" name="team_id" value="{{ t.id }}">
+            <input type="hidden" name="page" value="{{ request.url.path }}">
+            <button class="list-group-item list-group-item-action text-start{% if open_team and t.id == open_team.id %} active{% endif %}"
+                    {% if open_team and t.id == open_team.id %}aria-current="true"{% endif %} title="{{ t.repository.full_name }}, branch {{ t.repository.branch }}">
+              <span class="d-block text-break">{{ t.repository.full_name }}</span>
+              <small class="d-block text-break">branch {{ t.repository.branch }}</small>
+              {% set n = counts[t.repository.id] %}
+              {% if t.repository.missing_on_github %}<span class="repo-flag repo-flag--open">not found on GitHub</span>
+              {% elif n["open"] %}<span class="repo-flag repo-flag--open"><span class="repo-flag-dot" aria-hidden="true"></span>{{ n["open"] }} open</span>
+              {% elif n["fixed"] or n["closed"] %}<span class="repo-flag repo-flag--clear"><span aria-hidden="true">&#10003;</span> nothing open</span>
+              {% endif %}
+            </button>
+          </form>
+          {% endfor %}
+        </div>
+        <a class="btn btn-sm btn-outline-secondary mt-2 w-100" href="/repos/connect">+ Connect repository</a>
+      </details>
+    </aside>
+    {% endif %}
+    <main id="content" tabindex="-1" class="{% if my_repos %}col-lg-9 col-xl-10{% else %}col-12{% endif %}">
+      {% if msg %}<div class="alert alert-info mt-3 mb-0" role="status">{{ msg }}</div>{% endif %}
+      {# GitHub no longer has the open repository. A person decides; nothing is deleted by itself. #}
+      {% if open_repo and open_repo.missing_on_github %}
+      <div class="alert alert-danger mt-3 mb-0 d-flex flex-wrap align-items-center justify-content-between gap-3" role="alert">
+        <div><strong>{{ open_repo.full_name }} was not found on GitHub.</strong>
+          It may have been deleted or renamed, or the RegTrace app was removed from it.</div>
+        {% if open_team.leader_id == user.id %}{{ remove_button(open_team, "OK, remove it", "btn-danger") }}
+        {% else %}<span>The team leader can remove it.</span>{% endif %}
+      </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</div>
+
+<footer class="site-footer">
+  <div class="container">Regression Tracing System · finds the commit that broke your test</div>
+</footer>
+</body>
+</html>

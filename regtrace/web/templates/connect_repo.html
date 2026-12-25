@@ -1,0 +1,67 @@
+{# Connect Repository screen (Input). A user can connect several repositories.
+   The form on the left, what is watched now and what to do first on the right. #}
+{% extends "base.html" %}
+{% from "_remove_repo.html" import remove_button %}
+{% block title %}Connect Repository{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Connect a repository</h1>
+  <p class="page-sub">RegTrace watches it and finds the commit that breaks a test.</p>
+</div>
+<div class="row g-4 page-grid">
+  <div class="col-xl-6">
+    <form method="post" class="form-card">
+      <div class="mb-3">
+        <label class="form-label" for="full_name">Repository <span class="fw-normal text-muted">(owner/name)</span></label>
+        <input class="form-control" id="full_name" name="full_name" placeholder="my-team/library-app" required
+               autocomplete="off" spellcheck="false">
+        <div class="form-text">A new name is added to the list on the left. To change the branch of a repository
+          you already connected, enter the same name again with the new branch.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="branch">Branch to watch</label>
+        <input class="form-control" id="branch" name="branch" value="{{ repo.branch if repo else 'main' }}" required
+               autocomplete="off" spellcheck="false">
+      </div>
+      <div class="border-top pt-3">
+        <button class="btn btn-primary" data-busy="Connecting&hellip;">Connect repository</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-6">
+    {% if repo %}
+    <section class="Box mb-4" aria-labelledby="watching-title">
+      <div class="Box-header"><h2 id="watching-title">Currently watching</h2></div>
+      <dl class="fact-list">
+        <div><dt>Repository</dt><dd><strong>{{ repo.full_name }}</strong></dd></div>
+        <div><dt>Branch</dt><dd><code>{{ repo.branch }}</code></dd></div>
+        <div><dt>Last commit checked</dt><dd><code>{{ (repo.last_checked_sha or "none yet")[:8] }}</code></dd></div>
+      </dl>
+      {# Only the leader may remove a repository #}
+      {% if team.leader_id == user.id %}
+      <div class="Box-body border-top d-flex flex-wrap align-items-center justify-content-between gap-2">
+        <span class="small text-muted">Stop watching it and delete its cases here. Nothing changes on GitHub.</span>
+        {{ remove_button(team, "Remove repository", "btn-outline-danger") }}
+      </div>
+      {% endif %}
+    </section>
+    {% endif %}
+
+    <section class="Box" aria-labelledby="before-title">
+      <div class="Box-header"><h2 id="before-title">Before you connect</h2></div>
+      <ol class="step-list">
+        <li><span class="welcome-step-no" aria-hidden="true">1</span>
+          <div><strong>Install the GitHub App on the repository.</strong>
+            <span class="step-note">It gives RegTrace read-only access. Nothing is changed in your repository.</span></div></li>
+        <li><span class="welcome-step-no" aria-hidden="true">2</span>
+          <div><strong>Enter it as owner/name.</strong>
+            <span class="step-note">For example <code>my-team/library-app</code>, the same as in the GitHub address.</span></div></li>
+        <li><span class="welcome-step-no" aria-hidden="true">3</span>
+          <div><strong>Pick the branch to watch.</strong>
+            <span class="step-note">Usually <code>main</code>. RegTrace checks it every minute for new commits.</span></div></li>
+      </ol>
+    </section>
+  </div>
+</div>
+{% endblock %}

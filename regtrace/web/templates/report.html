@@ -1,0 +1,64 @@
+{# Report Regression screen (Input). The form on the left, help on the right. #}
+{% extends "base.html" %}
+{% from "_welcome.html" import welcome %}
+{% block title %}Report Regression{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Report regression</h1>
+  {% if repo %}<p class="page-sub">Tell RegTrace about a test that broke. It looks for the guilty commit.</p>{% endif %}
+</div>
+{% if not repo %}{{ welcome("Once it is connected, you can report a broken test here by hand.") }}{% else %}
+<div class="row g-4 page-grid">
+  <div class="col-xl-6">
+    <form method="post" class="form-card">
+      <p class="text-muted">Reporting for <strong>{{ repo.full_name }}</strong>, branch <code>{{ repo.branch }}</code>.
+        To report for another repository, pick it in the list on the left first.</p>
+      <div class="mb-3">
+        <label class="form-label" for="test_id">Failing test name</label>
+        <input class="form-control" id="test_id" name="test_id" placeholder="tests/test_fines.py::test_fine_one_day_late" required
+               autocomplete="off" spellcheck="false">
+        <div class="form-text">Copy it from the pytest output: the line that starts with <code>FAILED</code>.</div>
+      </div>
+      <div class="mb-3">
+        <label class="form-label" for="good_sha">Known good commit <span class="fw-normal text-muted">(optional)</span></label>
+        <input class="form-control" id="good_sha" name="good_sha" placeholder="leave empty to use the last commit where the test passed"
+               autocomplete="off" spellcheck="false">
+        <div class="form-text">A commit where the test still passed. Copy it from <code>git log --oneline</code>
+          or from the commits page on GitHub. The system checks it exists before it starts.</div>
+      </div>
+      <div class="border-top pt-3">
+        <button class="btn btn-primary" data-busy="Reporting&hellip;">Report regression</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="col-xl-6">
+    <section class="Box mb-4" aria-labelledby="next-title">
+      <div class="Box-header"><h2 id="next-title">What happens next</h2></div>
+      <ol class="step-list">
+        <li><span class="welcome-step-no" aria-hidden="true">1</span>
+          <div><strong>It runs the test on the team's machine.</strong>
+            <span class="step-note">In a sandbox, offline. Your code never goes to the cloud.</span></div></li>
+        <li><span class="welcome-step-no" aria-hidden="true">2</span>
+          <div><strong>It checks the failure is real.</strong>
+            <span class="step-note">The test runs several times, so a flaky test is not blamed on a person.</span></div></li>
+        <li><span class="welcome-step-no" aria-hidden="true">3</span>
+          <div><strong>It finds the guilty commit.</strong>
+            <span class="step-note">git bisect narrows the commits down to the single one that broke the test.</span></div></li>
+        <li><span class="welcome-step-no" aria-hidden="true">4</span>
+          <div><strong>It explains and tells the author.</strong>
+            <span class="step-note">A local AI explains the cause, and one Discord message goes to the author.</span></div></li>
+      </ol>
+    </section>
+
+    <section class="Box" aria-labelledby="find-title">
+      <div class="Box-header"><h2 id="find-title">Where to find the test name</h2></div>
+      <div class="Box-body">
+        <p class="text-muted mb-3">Run <code>python -m pytest</code> in your project and copy the highlighted part:</p>
+        <pre class="terminal" aria-label="Example pytest output"><span class="dim">FAILED</span> <mark>tests/test_fines.py::test_fine_one_day_late</mark> <span class="dim">- AssertionError</span></pre>
+      </div>
+    </section>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

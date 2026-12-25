@@ -1,0 +1,86 @@
+{# Team Settings screen (Input). Sections like GitHub's repository settings. #}
+{% extends "base.html" %}
+{% from "_welcome.html" import welcome %}
+{% block title %}Team Settings{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1 class="page-title">Team settings</h1>
+  {% if team %}<p class="page-sub">{{ team.name }}</p>{% endif %}
+</div>
+{% if not team %}
+{{ welcome("Your team, its members and the Discord link are set up here once it is connected.") }}
+{% else %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="Box" aria-labelledby="members-title">
+      <div class="Box-header"><h2 id="members-title">Members of {{ team.name }}</h2></div>
+      <ul class="list-group list-group-flush">
+        {% for m in team.memberships %}
+        <li class="list-group-item d-flex justify-content-between align-items-center">
+          <span class="d-flex align-items-center gap-2">
+            <span class="avatar avatar--light" aria-hidden="true">{{ m.user.login[:1] | upper }}</span>
+            <strong>{{ m.user.login }}</strong> <span class="Label">{{ m.role }}</span>
+          </span>
+          {% if leader and m.user_id != user.id %}
+          <form method="post" action="/team/members/{{ m.user_id }}/remove" class="m-0"
+                onsubmit="return confirm('Remove {{ m.user.login }} from this team? Their past cases stay in the record.')">
+            <button class="btn btn-sm btn-outline-danger">Remove</button>
+          </form>
+          {% endif %}
+        </li>
+        {% endfor %}
+      </ul>
+    </section>
+  </div>
+  <div class="col-lg-6">
+    <form method="post" class="Box">
+      <div class="Box-header"><h2>Discord notifications</h2></div>
+      <div class="Box-body">
+        {# Which Discord the saved link goes to. The link itself is never shown. #}
+        {% if webhook_saved %}
+        <div class="discord-target mb-3">
+          {% if discord %}
+          <div>Messages go to the Discord webhook <strong>{{ discord.name }}</strong>.</div>
+          {% if discord.channel_url %}<a href="{{ discord.channel_url }}" target="_blank" rel="noopener">Open that channel in Discord &#8599;</a>{% endif %}
+          {% else %}
+          <div>Discord could not say where the saved link goes. Check the internet, or send a test message.</div>
+          {% endif %}
+          {% if shared_with %}
+          <div class="small text-muted mt-1">The same link is also used by {{ shared_with | join(", ") }}, so their messages arrive in this channel too.</div>
+          {% endif %}
+        </div>
+        {% endif %}
+        <label class="form-label" for="webhook_url">Discord webhook link</label>
+        <input class="form-control" id="webhook_url" name="webhook_url" type="password" autocomplete="off"
+               placeholder="https://discord.com/api/webhooks/..." {% if not leader %}disabled{% endif %}>
+        {% if webhook_saved %}
+        <div class="form-text text-success">A webhook link is saved (stored encrypted). Leave the box empty to keep it.</div>
+        {% else %}
+        <div class="form-text">No webhook link yet. In Discord: Edit Channel, Integrations, Webhooks, Copy Webhook URL.</div>
+        {% endif %}
+        {% if leader and webhook_saved %}
+        <div class="form-check mt-3">
+          <input class="form-check-input" type="checkbox" name="remove_webhook" id="remove">
+          <label class="form-check-label" for="remove">Remove the saved webhook link</label>
+        </div>
+        {% endif %}
+        <div class="form-check form-switch mt-3">
+          <input class="form-check-input" type="checkbox" name="tagging_enabled" id="tag" {% if team.tagging_enabled %}checked{% endif %} {% if not leader %}disabled{% endif %}>
+          <label class="form-check-label" for="tag">Mention the author in Discord messages</label>
+        </div>
+        {% if leader %}
+        <div class="border-top pt-3 mt-3"><button class="btn btn-primary" data-busy="Saving&hellip;">Save settings</button></div>
+        {% else %}
+        <p class="text-muted mb-0 mt-3">Only the team leader can change these settings.</p>
+        {% endif %}
+      </div>
+    </form>
+    {% if leader and webhook_saved %}
+    <form method="post" action="/team/settings/test" class="mt-3">
+      <button class="btn btn-outline-secondary" data-busy="Sending&hellip;">Send test message to Discord</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

@@ -391,7 +391,7 @@ Before you run it for other people, know that:
 
 - Installing a project's `requirements.txt` is the one step **with** internet access. Only connect repositories you trust.
 - The worker controls Docker on the host through `docker.sock`, which is close to full control of that computer.
-- The database password in `docker-compose.yml` is a simple default and port 5433 is open. Change both if other people share your network.
+- The database password in `docker-compose.yml` is a simple default, so port 5433 only accepts connections from your own computer. The website on port 8000 can still be opened by others on your network.
 - It was built to run on one computer for one team, not as a public website.
 
 ---

@@ -11,7 +11,7 @@ services:
       # Lets DBeaver on your laptop look inside the database at localhost port 5433.
       # 5433, not 5432, so it does not clash with a PostgreSQL already installed on your laptop.
       # Inside Docker, web and worker still use db:5432.
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"   # 127.0.0.1: only this computer can connect
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:

@@ -1,0 +1,18 @@
+# Files that must not be copied into the Docker image (see "COPY . ." in the Dockerfile).
+
+# Secrets: docker compose gives these to the containers when they start
+.env
+secrets/
+**/*.pem
+
+# Not needed inside the image
+.git/
+.venv/
+venv/
+data/
+**/*.db
+**/__pycache__/
+**/.pytest_cache/
+.vscode/
+.idea/
+docs/screenshots/
